@@ -1,0 +1,3 @@
+R1: \<ator>
+R2: \\<ator>
+R3: fim
