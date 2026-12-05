@@ -1,0 +1,117 @@
+import type { BranchInfo, Commit } from "@/shared/types/domain";
+
+import {
+  AI_CLAUDE,
+  AI_GEMINI,
+  ANA,
+  EMANUEL,
+  SYSTEM,
+} from "./actors";
+
+export const COMMITS: Commit[] = [
+  {
+    sha: "a1b2c3f",
+    message: "feat: telas de métricas do painel administrativo",
+    author: AI_CLAUDE,
+    branch: "agent/claude-ana-frontend",
+    createdAt: "2026-12-04T15:12:00-03:00",
+    filesChanged: 6,
+  },
+  {
+    sha: "e4f5a6b",
+    message: "fix: normaliza slug de links com acento",
+    author: EMANUEL,
+    branch: "ws/emanuel-main",
+    createdAt: "2026-12-04T11:47:00-03:00",
+    filesChanged: 2,
+  },
+  {
+    sha: "b7c8d9e",
+    message: "test: cobre encurtamento e expiração de links",
+    author: AI_GEMINI,
+    branch: "agent/gemini-rafael-tests",
+    createdAt: "2026-12-03T17:05:00-03:00",
+    filesChanged: 3,
+  },
+  {
+    sha: "9d0e1fa",
+    message: "chore: documenta decisões de arquitetura",
+    author: EMANUEL,
+    branch: "ws/emanuel-main",
+    createdAt: "2026-12-03T10:22:00-03:00",
+    filesChanged: 1,
+  },
+  {
+    sha: "c0d1e2f",
+    message: "feat: valida webhook do Pagar.me",
+    author: ANA,
+    branch: "hotfix/webhook-validation",
+    createdAt: "2026-12-02T16:40:00-03:00",
+    filesChanged: 4,
+  },
+  {
+    sha: "d3e4f5a",
+    message: "ci: publica preview da Vercel em cada PR",
+    author: SYSTEM,
+    branch: "main",
+    createdAt: "2026-12-01T09:00:00-03:00",
+    filesChanged: 1,
+  },
+];
+
+export const BRANCHES: BranchInfo[] = [
+  {
+    name: "main",
+    owner: SYSTEM,
+    workspaceId: "—",
+    syncState: "synced",
+    ahead: 0,
+    behind: 0,
+    protectedBranch: true,
+  },
+  {
+    name: "ws/emanuel-main",
+    owner: EMANUEL,
+    workspaceId: "ws-emanuel",
+    syncState: "ahead",
+    ahead: 2,
+    behind: 0,
+    protectedBranch: false,
+  },
+  {
+    name: "ws/ana-frontend",
+    owner: ANA,
+    workspaceId: "ws-ana",
+    syncState: "divergent",
+    ahead: 1,
+    behind: 1,
+    protectedBranch: false,
+  },
+  {
+    name: "agent/claude-ana-frontend",
+    owner: AI_CLAUDE,
+    workspaceId: "ws-agent-claude",
+    syncState: "ahead",
+    ahead: 3,
+    behind: 0,
+    protectedBranch: false,
+  },
+  {
+    name: "agent/gemini-rafael-tests",
+    owner: AI_GEMINI,
+    workspaceId: "ws-agent-gemini",
+    syncState: "behind",
+    ahead: 0,
+    behind: 1,
+    protectedBranch: false,
+  },
+  {
+    name: "hotfix/webhook-validation",
+    owner: ANA,
+    workspaceId: "—",
+    syncState: "conflict",
+    ahead: 1,
+    behind: 2,
+    protectedBranch: false,
+  },
+];
