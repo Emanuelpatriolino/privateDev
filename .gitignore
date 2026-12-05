@@ -43,3 +43,6 @@ next-env.d.ts
 dev-server.log
 node_modules/
 .next/
+
+# prisma generated client (npx prisma generate)
+/src/generated

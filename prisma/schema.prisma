@@ -1,0 +1,166 @@
+// PrivateDev — schema Fase 1 (núcleo e contratos).
+// Modelos Better Auth (User, Session, Account, Verification) são geridos
+// pelo Better Auth (ADR-0010). Organizações, membros, convites, projetos
+// e auditoria são domínio próprio, com isolamento por orgId (plano, seção 9).
+// Arquivo gerado (cliente Prisma) fica fora da regra de 300 linhas (seção 13.1).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Better Auth (ADR-0010) ────────────────────────────────────────────
+
+model User {
+  id            String       @id @default(cuid())
+  name          String
+  email         String       @unique
+  emailVerified Boolean      @default(false) @map("email_verified")
+  image         String?
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+  accounts      Account[]
+  sessions      Session[]
+  memberships   Membership[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime @map("expires_at")
+  token     String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at")
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String   @unique
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("verifications")
+}
+
+// ─── Domínio: organizações e membros (Fase 1) ─────────────────────────────
+
+enum Role {
+  owner
+  admin
+  developer
+  reviewer
+  viewer
+}
+
+model Organization {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String       @unique
+  createdAt   DateTime     @default(now()) @map("created_at")
+  memberships Membership[]
+  projects    Project[]
+  invitations Invitation[]
+  auditEvents AuditEvent[]
+
+  @@map("organizations")
+}
+
+model Membership {
+  id           String       @id @default(cuid())
+  orgId        String       @map("org_id")
+  userId       String       @map("user_id")
+  role         Role         @default(developer)
+  createdAt    DateTime     @default(now()) @map("created_at")
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, userId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+model Invitation {
+  id           String       @id @default(cuid())
+  orgId        String       @map("org_id")
+  email        String
+  role         Role         @default(developer)
+  tokenHash    String       @unique @map("token_hash")
+  expiresAt    DateTime     @map("expires_at")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  consumedAt   DateTime?    @map("consumed_at")
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, email])
+  @@map("invitations")
+}
+
+// ─── Domínio: projetos (Fase 1) e auditoria ───────────────────────────
+
+model Project {
+  id            String       @id @default(cuid())
+  orgId         String       @map("org_id")
+  name          String
+  slug          String
+  description   String       @default("")
+  defaultBranch String       @default("main") @map("default_branch")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  organization  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  auditEvents   AuditEvent[]
+
+  @@unique([orgId, slug])
+  @@map("projects")
+}
+
+// Auditoria somente inclusão: nunca atualizada nem excluída pela aplicação.
+model AuditEvent {
+  id           String       @id @default(cuid())
+  orgId        String       @map("org_id")
+  projectId    String?      @map("project_id")
+  actorKind    String       @map("actor_kind")
+  actorId      String       @map("actor_id")
+  actorName    String       @map("actor_name")
+  provider     String?
+  delegatedBy  String?      @map("delegated_by")
+  action       String
+  target       String
+  metadata     Json?
+  createdAt    DateTime     @default(now()) @map("created_at")
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  project      Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([orgId, createdAt])
+  @@index([projectId])
+  @@map("audit_events")
+}
