@@ -1,0 +1,1 @@
+- Concorrência: toda escrita envia `baseHash`. Divergência devolve 409 com o diff, e a IDE mostra “arquivo alterado por \<ator>”. Edição colaborativa em tempo real (CRDT) fica fora do escopo inicial.
