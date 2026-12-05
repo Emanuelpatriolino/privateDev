@@ -18,9 +18,9 @@ PrivateDev: ambiente privado de desenvolvimento colaborativo para pessoas e IAs,
 
 ## Estado atual
 
-**Escopo desta entrega: frontend completo, dados mockados (backend chega depois).**
+**Escopo atual: frontend completo (mockado) + Fase 1 do backend (núcleo e contratos) entregue.**
 
-Feito:
+Feito (frontend):
 - Fundação: Next.js 16.5 (App Router, TS strict com `noUncheckedIndexedAccess` e `exactOptionalPropertyTypes`), Tailwind 4, ESLint com max-lines 300 e zero warnings, tokens de design (tema escuro padrão, claro e sistema), fontes Inter + JetBrains Mono.
 - Primitivos de UI próprios (padrão Radix/shadcn), feedback (empty/error/skeleton/confirm/toast) e shell de layout responsivo.
 - Landing (3 pilares, 5 portas, linha do tempo do fluxo, princípio), login, registro, aceitar convite, entrada por link de acesso `/a/[token]` nos dois modos: visual (`pdl_demo` → modo agente) e **modo leitura por link** (`pdl_leitura` → índice de arquivos e visão raw paginada em texto puro, seção 7.8 do plano).
@@ -32,11 +32,22 @@ Feito:
 - Seeds mockados: projeto YouLinkUp com a equipe do exemplo (Emanuel/ChatGPT, Ana/Claude no frontend, Rafael/Gemini nos testes, Bruno/DeepSeek na auditoria).
 - **Verificado no navegador**: 32 rotas compilando (incluindo as 3 novas do modo leitura e `/agent/guide`); lint/tsc/build 100% limpos; maior arquivo 290 linhas (165 arquivos de código). Modo leitura validado visualmente: entrada com as 5 condições, índice de arquivos, raw paginado com linhas numeradas; Integrações com a tabela 7.7, links e importar patch.
 
+Feito (Fase 1 — backend, núcleo e contratos):
+- Camadas do plano (seção 5): `src/server/core` (TypeScript puro, zero imports de Next/Prisma/Docker), `src/server/infra` (Prisma + `server-only`) e `src/server/adapters` (HTTP/Hono e ponte Better Auth). Núcleo testado sem Next (Vitest, portas falsas).
+- Pipeline único de caso de uso (`defineUseCase`): política humano × IA → autorizar (matriz de papéis ∩ concessões) → validar (Zod) → executar → auditar. Erros de domínio viram 400/403/404/409/202 na borda HTTP.
+- RBAC com a matriz da seção 6.2 (`shared/permissions`) e política por operação da seção 6.3 (`core/authz/policy.ts`), incluindo linhas fixas (IA nunca gere membros) e `PendingApprovalError` para "pedir".
+- Domínios Fase 1: organizações (criar, convidar com hash de token, trocar papel, remover, listar), projetos (criar, listar, detalhe — isolamento por `orgId`), auditoria (registro somente inclusão + leitura).
+- Prisma 7 + Postgres (ADR-0007 aceito): schema com Better Auth (User/Session/Account/Verification) + domínio (Organization/Membership/Invitation/Project/AuditEvent), migration inicial `0_init` gerada offline, cliente gerado em `src/generated` (gitignored).
+- Better Auth para identidade/sessão (ADR-0010); organizações e papéis são domínio próprio. Rotas `/api/auth/**` (cadastro/login/sessão) e `/api/v1/**` (Hono) montadas com criação preguiçosa — build não exige segredos.
+- Contratos Zod compartilhados em `src/shared/contracts` (organização, projeto, auditoria) — tipos ponta a ponta entre núcleo, API e testes.
+- Qualidade: `npm run check` = typecheck + lint (zero warnings) + Vitest + build, todos verdes. 27 testes (núcleo com portas falsas + contrato HTTP do esqueleto). Regra de 300 linhas respeitada.
+
 Pendente (próximas fases, fora deste escopo):
-- Backend (`src/server/**` em camadas core/infra/adapters, Hono, Prisma/Postgres, Better Auth, WebSocket, runtime de contêiner, broker de credenciais Git, MCP).
-- Trocar os hooks de `features/*/api/` por cliente tipado da API (TanStack Query já no lugar).
+- WebSocket (`server.ts` customizado), runtime de contêiner, broker de credenciais Git (Fase 4), MCP (Fase 6).
+- Integrar Better Auth ao frontend (telas login/registro hoje simulam sessão) e trocar os hooks de `features/*/api/` por cliente tipado da API Hono.
+- Fluxo de aprovações humano completo (Fase 5) — hoje `PendingApprovalError` responde 202.
 - i18n runtime (next-intl) — hoje pt-BR inline + catálogo parcial em `src/i18n/`; decidir ADR.
-- Testes (Vitest + Playwright), `check:arch` (boundaries), ADRs de backend (0004–0008).
+- Testes de integração com Postgres real no CI e `check:arch` (boundaries).
 
 ## Decisões (resumo; detalhes em docs/decisions/)
 
@@ -44,14 +55,17 @@ Pendente (próximas fases, fora deste escopo):
 - Tema escuro padrão, claro e sistema; acento violeta; verde/azul/âmbar/vermelho para sincronização (ADR-0003).
 - Rotas em inglês, interface pt-BR.
 - Frontend antes do backend, com fronteira de dados pronta para trocar (hooks por domínio).
+- Better Auth só identidade/sessão; organizações e papéis são domínio do núcleo (ADR-0010).
+- Prisma 7 com driver adapter pg; cliente gerado fica em `src/generated` (gitignored) e só `infra/db` o importa (ADR-0007).
 
 ## Problemas conhecidos
 
 - Monaco carrega via CDN (jsdelivr) no navegador do usuário; bundle local é otimização futura.
 - Terminal e operações Git são simulações de UI nesta fase (serviço Fake embutido nos mocks).
+- A API exige sessão Better Auth real: sem `DATABASE_URL`/`BETTER_AUTH_SECRET`, `/api/v1/**` responde 503/401 — não há ator de desenvolvimento.
 
 ## Próximos passos
 
-1. Aprovar o frontend navegável.
-2. Fase 1 do plano final: núcleo e contratos (auth, organizações, projetos, RBAC, API Hono).
-3. Substituir mocks por API mantendo os mesmos hooks.
+1. Fase 2: design system e gestão com dados reais (login Better Auth no frontend, dashboard, projetos, equipe e convites consumindo a API).
+2. Fase 3: workspaces e runtime (provisionamento, arquivos no contêiner, Monaco sobre dados reais).
+3. CI com Postgres para os testes de integração dos repositórios.

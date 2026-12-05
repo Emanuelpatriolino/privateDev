@@ -1,6 +1,6 @@
 # ADR-0007 — Prisma e PostgreSQL (Fase 1)
 
-Status: proposto — validar na Fase 1 (backend)
+Status: aceito — validado na Fase 1 (Prisma 7 com driver adapter pg)
 
 ## Contexto
 
