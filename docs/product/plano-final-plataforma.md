@@ -315,7 +315,7 @@ O token na URL pode vazar por histórico do navegador e logs. Por isso o link é
 - Um projeto tem vários workspaces, um por participante (humano ou agente). Estados: `provisioning`, `running`, `idle`, `archived`.
 - Cada workspace tem clone Git, branch própria, volume persistente, contêiner, política e cotas.
 - Branches: `ws/<pessoa>-<slug>` para humanos e `agent/<provedor>-<pessoa>-<slug>` para agentes. O humano revisa o diff do agente e incorpora por merge, cherry-pick ou PR.
-- Concorrência: toda escrita envia `baseHash`. Divergência devolve 409 com o diff, e a IDE mostra “arquivo alterado por \\u003cator\u003e”. Edição colaborativa em tempo real (CRDT) fica fora do escopo inicial.
+- Concorrência: toda escrita envia `baseHash`. Divergência devolve 409 com o diff, e a IDE mostra “arquivo alterado por \\ator\u003e”. Edição colaborativa em tempo real (CRDT) fica fora do escopo inicial.
 - Um reaper suspende workspaces ociosos; o volume permanece.
 
 ### 8.2 Runtime
