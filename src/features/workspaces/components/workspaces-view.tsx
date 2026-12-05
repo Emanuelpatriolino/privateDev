@@ -70,7 +70,7 @@ function CreateWorkspaceDialog({ projectId }: { projectId: string }) {
               </SelectContent>
             </Select>
             <p className="text-[11px] text-muted-foreground">
-              Branch gerada:{" "}
+              Branch gerada: {" "}
               <span className="font-mono">
                 {type === "personal" ? "ws/<pessoa>-<slug>" : "agent/<provedor>-<pessoa>-<slug>"}
               </span>
