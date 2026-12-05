@@ -1,0 +1,41 @@
+import type {
+  InvitationEntity,
+  MembershipEntity,
+  OrganizationEntity,
+} from "@/server/core/organizations/entity";
+
+/**
+ * Portas de organização. Implementações ficam em infra (Prisma); o núcleo
+ * só enxerga estas interfaces — ORM trocável (ADR-0007). Toda consulta
+ * recebe orgId quando aplicável: isolamento por organização é invariante.
+ */
+export interface OrganizationRepository {
+  create(input: { name: string; slug: string }): Promise<OrganizationEntity>;
+  findById(id: string): Promise<OrganizationEntity | null>;
+  findBySlug(slug: string): Promise<OrganizationEntity | null>;
+}
+
+export interface MembershipRepository {
+  create(input: {
+    orgId: string;
+    userId: string;
+    role: MembershipEntity["role"];
+  }): Promise<MembershipEntity>;
+  findById(membershipId: string): Promise<MembershipEntity | null>;
+  findByOrgAndUser(orgId: string, userId: string): Promise<MembershipEntity | null>;
+  countByOrgAndRole(orgId: string, role: MembershipEntity["role"]): Promise<number>;
+  updateRole(membershipId: string, role: MembershipEntity["role"]): Promise<MembershipEntity>;
+  remove(membershipId: string): Promise<void>;
+  listByOrg(orgId: string): Promise<MembershipEntity[]>;
+}
+
+export interface InvitationRepository {
+  create(input: {
+    orgId: string;
+    email: string;
+    role: InvitationEntity["role"];
+    tokenHash: string;
+    expiresAt: Date;
+  }): Promise<InvitationEntity>;
+  findByEmailAndOrg(email: string, orgId: string): Promise<InvitationEntity | null>;
+}
