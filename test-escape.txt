@@ -1,4 +1,0 @@
-A\\<ator>B
-C\\\<ator>D
-E\u005C\u003Cator\u003EF
-G\\u005C\\u003Cator\\u003EH
