@@ -125,7 +125,7 @@ const AgentSessionsCard = () => {
               </span>
               <Badge variant="outline">{session.origin}</Badge>
               <span className="text-muted-foreground">
-                {session.workspaceId} · ativo {" "}
+                {session.workspaceId} · ativo{" "}
                 {formatRelative(session.lastActivityAt)}
               </span>
             </div>
