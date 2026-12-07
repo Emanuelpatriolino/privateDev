@@ -81,6 +81,17 @@ export function createMembershipRepository(db: Db): MembershipRepository {
     async countByOrgAndRole(orgId, role) {
       return db.membership.count({ where: { orgId, role } });
     },
+    async countByOrg(orgId) {
+      return db.membership.count({ where: { orgId } });
+    },
+    async listByUser(userId) {
+      const rows = await db.membership.findMany({
+        where: { userId },
+        include: MEMBERSHIP_INCLUDE,
+        orderBy: { createdAt: "asc" },
+      });
+      return rows.map(toMembership);
+    },
     async updateRole(membershipId, role) {
       const row = await db.membership.update({
         where: { id: membershipId },

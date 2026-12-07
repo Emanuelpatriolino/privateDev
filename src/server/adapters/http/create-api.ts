@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 
 import { auditRoutes } from "@/server/adapters/http/routes/audit";
+import { invitationRoutes } from "@/server/adapters/http/routes/invitations";
 import {
   memberRoutes,
   organizationRoutes,
@@ -31,6 +32,7 @@ export function createApi(): Hono {
   app.route("/", memberRoutes(infra));
   app.route("/", projectRoutes(infra));
   app.route("/", auditRoutes(infra));
+  app.route("/", invitationRoutes(infra));
 
   app.notFound((c) => c.json({ error: "Rota não encontrada." }, 404));
 

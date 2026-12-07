@@ -34,5 +34,16 @@ export function createInvitationRepository(db: Db): InvitationRepository {
       });
       return row ? toInvitationEntity(row) : null;
     },
+    async findByTokenHash(tokenHash) {
+      // tokenHash é @unique no schema — findUnique direto.
+      const row = await db.invitation.findUnique({ where: { tokenHash } });
+      return row ? toInvitationEntity(row) : null;
+    },
+    async markConsumed(invitationId, consumedAt) {
+      await db.invitation.update({
+        where: { id: invitationId },
+        data: { consumedAt },
+      });
+    },
   };
 }

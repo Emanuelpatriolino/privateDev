@@ -56,6 +56,43 @@ export const listMembersInputSchema = z.object({
   orgId: z.string().min(1),
 });
 
+const ROLE_VALUES = ["owner", "admin", "developer", "reviewer", "viewer"] as const;
+
+/** Organização do usuário autenticado, com o papel da membership e tamanho. */
+export const myOrganizationDtoSchema = organizationDtoSchema.extend({
+  role: z.enum(ROLE_VALUES),
+  memberCount: z.number().int().min(0),
+});
+
+/** Resposta do convite: o token em claro volta uma única vez na criação. */
+export const invitationCreatedDtoSchema = z.object({
+  invitationId: z.string().min(1),
+  email: z.string().min(1),
+  role: z.enum(ROLE_VALUES),
+  expiresAt: z.string(),
+  token: z.string().min(1),
+});
+
+/** Prévia pública do convite (lookup por token de 256 bits, nunca por lista). */
+export const invitationPreviewDtoSchema = z.object({
+  email: z.string().optional(),
+  role: z.enum(ROLE_VALUES).optional(),
+  organizationName: z.string().optional(),
+  expiresAt: z.string().optional(),
+  valid: z.boolean(),
+  reason: z.string().optional(),
+});
+
+export const acceptInvitationInputSchema = z.object({
+  token: z.string().min(16, "Token de convite inválido"),
+});
+
+export const acceptInvitationOutputSchema = z.object({
+  organizationId: z.string().min(1),
+  organizationName: z.string().min(1),
+  role: z.enum(ROLE_VALUES),
+});
+
 export type OrganizationDto = z.infer<typeof organizationDtoSchema>;
 export type MembershipDto = z.infer<typeof membershipDtoSchema>;
 export type CreateOrganizationInput = z.infer<typeof createOrganizationInputSchema>;
@@ -63,3 +100,8 @@ export type InviteMemberInput = z.infer<typeof inviteMemberInputSchema>;
 export type UpdateMemberRoleInput = z.infer<typeof updateMemberRoleInputSchema>;
 export type RemoveMemberInput = z.infer<typeof removeMemberInputSchema>;
 export type ListMembersInput = z.infer<typeof listMembersInputSchema>;
+export type MyOrganizationDto = z.infer<typeof myOrganizationDtoSchema>;
+export type InvitationCreatedDto = z.infer<typeof invitationCreatedDtoSchema>;
+export type InvitationPreviewDto = z.infer<typeof invitationPreviewDtoSchema>;
+export type AcceptInvitationInput = z.infer<typeof acceptInvitationInputSchema>;
+export type AcceptInvitationOutput = z.infer<typeof acceptInvitationOutputSchema>;

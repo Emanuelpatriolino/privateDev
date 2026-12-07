@@ -11,6 +11,7 @@ import {
   createOrganization,
   inviteMember,
   listMembers,
+  listMyOrganizations,
   removeMember,
   updateMemberRole,
 } from "@/server/core";
@@ -34,6 +35,18 @@ export function organizationRoutes(infra: Infrastructure): Hono {
     if (!guard.ok) return jsonError(guard.status, guard.body);
     if (guard.data instanceof Response) return guard.data;
     return c.json(guard.data, 201);
+  });
+
+  routes.get("/v1/me/organizations", async (c) => {
+    const guard = await withErrorHandling(async () => {
+      const user = await requireSessionUser(c);
+      if (user instanceof Response) return user;
+      const ctx = buildContext(infra, globalActor(user));
+      return listMyOrganizations(ctx, undefined);
+    });
+    if (!guard.ok) return jsonError(guard.status, guard.body);
+    if (guard.data instanceof Response) return guard.data;
+    return c.json(guard.data, 200);
   });
 
   routes.get("/v1/organizations/:orgId/members", async (c) => {

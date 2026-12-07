@@ -24,6 +24,10 @@ export interface MembershipRepository {
   findById(membershipId: string): Promise<MembershipEntity | null>;
   findByOrgAndUser(orgId: string, userId: string): Promise<MembershipEntity | null>;
   countByOrgAndRole(orgId: string, role: MembershipEntity["role"]): Promise<number>;
+  /** Total de membros ativos da organização (dashboard e /me). */
+  countByOrg(orgId: string): Promise<number>;
+  /** Organizações do usuário autenticado, com o papel em cada uma. */
+  listByUser(userId: string): Promise<MembershipEntity[]>;
   updateRole(membershipId: string, role: MembershipEntity["role"]): Promise<MembershipEntity>;
   remove(membershipId: string): Promise<void>;
   listByOrg(orgId: string): Promise<MembershipEntity[]>;
@@ -38,4 +42,8 @@ export interface InvitationRepository {
     expiresAt: Date;
   }): Promise<InvitationEntity>;
   findByEmailAndOrg(email: string, orgId: string): Promise<InvitationEntity | null>;
+  /** Lookup por hash — o token em claro nunca é consultado nem listado. */
+  findByTokenHash(tokenHash: string): Promise<InvitationEntity | null>;
+  /** Marca o convite como consumido no instante da aceitação. */
+  markConsumed(invitationId: string, consumedAt: Date): Promise<void>;
 }
