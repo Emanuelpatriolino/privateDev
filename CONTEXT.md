@@ -18,7 +18,7 @@ PrivateDev: ambiente privado de desenvolvimento colaborativo para pessoas e IAs,
 
 ## Estado atual
 
-**Escopo atual: frontend completo + Fases 1, 2 e 3 (workspaces, arquivos e IDE lendo/salvando dados reais) entregues.**
+**Escopo atual: frontend completo + Fases 1, 2 e 3 completas + Fase 4 (fatia 1: execução real de comandos) entregues.**
 
 Feito (frontend):
 - Fundação: Next.js 16.5 (App Router, TS strict com `noUncheckedIndexedAccess` e `exactOptionalPropertyTypes`), Tailwind 4, ESLint com max-lines 300 e zero warnings, tokens de design (tema escuro padrão, claro e sistema), fontes Inter + JetBrains Mono.
@@ -61,13 +61,20 @@ Feito (Fase 3 — workspaces e arquivos, primeira fatia):
 - Workspaces reais no frontend: listagem, criação (branch opcional, padrão do projeto) e estados de carregando/vazio/erro; IDE continua no store mockado (integrar Monaco à API é a segunda fatia).
 - **Fase 3, segunda fatia — IDE sobre dados reais**: `/workspaces/[id]` lê `params` (Promise do Next 16) e liga o store ao workspace real (`initWorkspace`); explorer lista a árvore real (`useWorkspaceFileTree` + `buildFileTree` a partir da lista plana da API); abrir arquivo busca `GET /v1/workspaces/:id/file` com cache por hash; `Ctrl+S` salva via `PUT` com `baseHash` — 409 vira conflito com recarga do conteúdo atual; `receiveExternalChange` real relê o arquivo e só sinaliza conflito se o disco divergiu (a simulação de 25s segue só no modo mock, que continua disponível para demos).
 - Camada nova: `features/workspace/api/workspace-files.ts` (leitura/salvamento reais com as mesmas formas do file-store) e `file-tree.ts` (função pura lista plana → árvore); cliente HTTP ganhou `api.put`.
-- Ainda mockado na IDE: painel Git e terminal (git/terminal são Fase 4).
+- Ainda mockado na IDE: painel Git (Fase 4); o terminal passou a ser real na Fase 4, fatia 1.
 - **Fase 3, continuação**: busca do painel lateral e paleta de comandos (`Ctrl+K`) passam a listar os arquivos reais do workspace (`flattenPaths` sobre a árvore da API) — no modo mock continuam sobre os seeds; busca por conteúdo e diff real ficam para a Fase 4/5.
 - Qualidade: `npm run check` verde; 50 testes (11 novos: 7 de jornada workspace/arquivos com fakes + 4 do runtime local com fs real em tmpdir); fakes em `fakes.ts` + `fakes-storage.ts` (199 linhas); store da IDE em 292 linhas com ações extraídas para respeitar max-lines-per-function.
 
+Feito (Fase 4 — terminal e Git, fatia 1: execução real):
+- Porta `ExecPort` no núcleo (seção 6.6) com implementação local (`infra/exec/local-exec.ts`): um processo por comando via shell, `cwd` na raiz do workspace com bloqueio de fuga de diretório, timeout de 30s, captura de stdout/stderr limitada a 64KB por stream. `docker exec` rootless substitui esta implementação na fatia seguinte sem tocar no núcleo.
+- Caso de uso `runCommand` (permissão `terminal.use`; política `command.run`: humano permite, IA pede aprovação — 202 — até haver concessão e contêiner com rede restrita). Auditoria `command.run` com exit code e duração.
+- Rota `POST /v1/workspaces/:id/exec`; contratos Zod em `src/shared/contracts/exec.ts` (comando ≤500 chars, cwd opcional, saída ≤64KB).
+- Terminal real no cliente: `TerminalView` chama `runWorkspaceCommand` quando há workspace real (pendência de aprovação vira aviso ⏳ no xterm); modo mock segue para demos.
+- Qualidade: `npm run check` verde; 54 testes (4 novos de execução: owner com auditoria, viewer 403, IA 202, workspace 404).
+
 Pendente (próximas fases, fora deste escopo):
-- WebSocket (`server.ts` customizado), runtime de contêiner, broker de credenciais Git (Fase 4), MCP (Fase 6).
-- Busca por conteúdo e diff real na IDE (Fase 4/5); painel Git e terminal reais são Fase 4.
+- WebSocket (`server.ts` customizado) com xterm ao vivo e sessões persistentes de terminal; broker de credenciais Git, GitHub App, commit/push/PR (Fase 4); MCP (Fase 6).
+- Busca por conteúdo e diff real na IDE (Fase 4/5); painel Git real é Fase 4.
 - Fluxo de aprovações humano completo (Fase 5) — hoje `PendingApprovalError` responde 202.
 - i18n runtime (next-intl) — hoje pt-BR inline + catálogo parcial em `src/i18n/`; decidir ADR.
 - Testes de integração com Postgres real no CI e `check:arch` (boundaries).
@@ -87,6 +94,6 @@ Pendente (próximas fases, fora deste escopo):
 
 ## Próximos passos
 
-1. Fase 4: terminal e Git (xterm/WebSocket, GitHub App, broker de credenciais, commit/push, PR); busca por conteúdo e diff reais entram junto.
+1. Fase 4 (continuação): WebSocket + xterm ao vivo com sessões, Docker rootless para execução isolada, e depois Git (broker de credenciais, GitHub App, commit/push/PR); busca por conteúdo e diff reais.
 2. CI com Postgres para os testes de integração dos repositórios.
 3. Fase 5: acesso por IA (links, modo agente com escrita, aprovação de push).
