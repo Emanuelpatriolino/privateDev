@@ -5,33 +5,24 @@ import { InviteAcceptForm } from "@/features/auth/components/invite-form";
 
 export const metadata: Metadata = { title: "Aceitar convite" };
 
-const VALID_TOKEN = "convite-demo";
-const INVITE = {
-  email: "mila@devcoletiva.dev",
-  roleLabel: "Reviewer",
-  projectName: "Site Institucional",
-};
-
+/**
+ * Jornada real do convite (Fase 2): a prévia vem da API pelo token (o
+ * banco guarda apenas o hash) e o aceite exige conta autenticada com o
+ * e-mail convidado.
+ */
 export default async function InvitePage({
   params,
 }: {
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
-  const valid = token === VALID_TOKEN;
 
   return (
     <AuthCard
       title="Aceitar convite"
-      description="Você foi convidado para colaborar em um projeto da PrivateDev."
+      description="Você foi convidado para colaborar em uma organização da PrivateDev."
     >
-      <InviteAcceptForm
-        token={token}
-        invitedEmail={INVITE.email}
-        roleLabel={INVITE.roleLabel}
-        projectName={INVITE.projectName}
-        valid={valid}
-      />
+      <InviteAcceptForm token={token} />
     </AuthCard>
   );
 }

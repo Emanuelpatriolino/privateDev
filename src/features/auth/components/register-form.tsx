@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -32,13 +33,23 @@ export function RegisterForm() {
     defaultValues: { name: "", email: "", password: "" },
   });
 
-  const onSubmit = handleSubmit(async () => {
+  const onSubmit = handleSubmit(async (values) => {
     if (!terms) {
       toast.error("É preciso aceitar os termos de utilização");
       return;
     }
-    toast.success("Conta criada (simulação desta fase)");
+    const { error } = await authClient.signUp.email({
+      name: values.name,
+      email: values.email,
+      password: values.password,
+    });
+    if (error) {
+      toast.error(error.message ?? "Não foi possível criar a conta.");
+      return;
+    }
+    toast.success("Conta criada — bem-vindo!");
     router.push("/dashboard");
+    router.refresh();
   });
 
   return (

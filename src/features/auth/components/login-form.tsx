@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,13 +26,21 @@ export function LoginForm() {
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "emanuel@devcoletiva.dev", password: "" },
+    defaultValues: { email: "", password: "" },
   });
 
-  const onSubmit = handleSubmit(async () => {
-    // Autenticação real (Better Auth) chega na Fase 1; aqui é simulação.
-    toast.success("Sessão iniciada (simulação desta fase)");
+  const onSubmit = handleSubmit(async (values) => {
+    const { error } = await authClient.signIn.email({
+      email: values.email,
+      password: values.password,
+    });
+    if (error) {
+      toast.error(error.message ?? "Não foi possível entrar. Verifique e-mail e senha.");
+      return;
+    }
+    toast.success("Bem-vindo de volta!");
     router.push("/dashboard");
+    router.refresh();
   });
 
   return (
@@ -66,7 +75,8 @@ export function LoginForm() {
         {isSubmitting ? "Entrando..." : "Entrar"}
       </Button>
       <p className="text-center text-[11px] text-muted-foreground">
-        OAuth GitHub e sessões com cookie httpOnly chegam com o backend.
+        Sessão com cookie httpOnly via Better Auth. OAuth GitHub chega na
+        Fase 5 de acesso por IA.
       </p>
     </form>
   );
