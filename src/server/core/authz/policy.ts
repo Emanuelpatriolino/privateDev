@@ -19,6 +19,7 @@ export type OperationKey =
   | "member.invite"
   | "member.role.change"
   | "member.remove"
+  | "invitation.revoke"
   | "project.create";
 
 /**
@@ -33,6 +34,7 @@ export const OPERATION_POLICY: Record<OperationKey, PolicyRow> = {
   "member.invite": { human: "allow", ai: "deny", fixed: true },
   "member.role.change": { human: "allow", ai: "deny", fixed: true },
   "member.remove": { human: "allow", ai: "deny", fixed: true },
+  "invitation.revoke": { human: "allow", ai: "deny", fixed: true },
   "project.create": { human: "allow", ai: "ask", fixed: false },
 };
 

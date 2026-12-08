@@ -10,9 +10,11 @@ import {
 import {
   createOrganization,
   inviteMember,
+  listInvitations,
   listMembers,
   listMyOrganizations,
   removeMember,
+  revokeInvitation,
   updateMemberRole,
 } from "@/server/core";
 import type { Infrastructure } from "@/server/infra/db";
@@ -91,6 +93,35 @@ export function memberRoutes(infra: Infrastructure): Hono {
     if (!guard.ok) return jsonError(guard.status, guard.body);
     if (guard.data instanceof Response) return guard.data;
     return c.json(guard.data, 201);
+  });
+
+  routes.get("/v1/organizations/:orgId/invitations", async (c) => {
+    const orgId = c.req.param("orgId");
+    const guard = await withErrorHandling(async () => {
+      const user = await requireSessionUser(c);
+      if (user instanceof Response) return user;
+      const role = await requireMembershipRole(infra, orgId, user.id);
+      const ctx = buildContext(infra, { ...globalActor(user), role });
+      return listInvitations(ctx, { orgId });
+    });
+    if (!guard.ok) return jsonError(guard.status, guard.body);
+    if (guard.data instanceof Response) return guard.data;
+    return c.json(guard.data, 200);
+  });
+
+  routes.delete("/v1/organizations/:orgId/invitations/:invitationId", async (c) => {
+    const orgId = c.req.param("orgId");
+    const invitationId = c.req.param("invitationId");
+    const guard = await withErrorHandling(async () => {
+      const user = await requireSessionUser(c);
+      if (user instanceof Response) return user;
+      const role = await requireMembershipRole(infra, orgId, user.id);
+      const ctx = buildContext(infra, { ...globalActor(user), role });
+      return revokeInvitation(ctx, { orgId, invitationId });
+    });
+    if (!guard.ok) return jsonError(guard.status, guard.body);
+    if (guard.data instanceof Response) return guard.data;
+    return c.json(guard.data, 200);
   });
 
   routes.patch("/v1/organizations/:orgId/members/:membershipId", async (c) => {

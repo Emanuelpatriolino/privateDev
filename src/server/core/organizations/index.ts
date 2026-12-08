@@ -16,7 +16,9 @@ export type {
 export { acceptInvitation } from "@/server/core/organizations/use-cases/accept-invitation";
 export { createOrganization } from "@/server/core/organizations/use-cases/create-organization";
 export { inviteMember } from "@/server/core/organizations/use-cases/invite-member";
+export { listInvitations } from "@/server/core/organizations/use-cases/list-invitations";
 export { listMembers } from "@/server/core/organizations/use-cases/list-members";
 export { listMyOrganizations } from "@/server/core/organizations/use-cases/list-my-organizations";
 export { removeMember } from "@/server/core/organizations/use-cases/remove-member";
+export { revokeInvitation } from "@/server/core/organizations/use-cases/revoke-invitation";
 export { updateMemberRole } from "@/server/core/organizations/use-cases/update-member-role";

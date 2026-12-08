@@ -20,6 +20,9 @@ export function auditRoutes(infra: Infrastructure): Hono {
   routes.get("/v1/organizations/:orgId/audit", async (c) => {
     const orgId = c.req.param("orgId");
     const projectId = c.req.query("projectId");
+    const limitRaw = c.req.query("limit");
+    const limit =
+      limitRaw === undefined ? undefined : Number.parseInt(limitRaw, 10);
     const guard = await withErrorHandling(async () => {
       const user = await requireSessionUser(c);
       if (user instanceof Response) return user;
@@ -28,6 +31,7 @@ export function auditRoutes(infra: Infrastructure): Hono {
       return listAuditEvents(ctx, {
         orgId,
         ...(projectId ? { projectId } : {}),
+        ...(limit !== undefined && Number.isFinite(limit) ? { limit } : {}),
       });
     });
     if (!guard.ok) return jsonError(guard.status, guard.body);

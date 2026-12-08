@@ -46,4 +46,9 @@ export interface InvitationRepository {
   findByTokenHash(tokenHash: string): Promise<InvitationEntity | null>;
   /** Marca o convite como consumido no instante da aceitação. */
   markConsumed(invitationId: string, consumedAt: Date): Promise<void>;
+  /** Convites não consumidos da organização — painel de pendências. */
+  listPendingByOrg(orgId: string): Promise<InvitationEntity[]>;
+  findById(invitationId: string): Promise<InvitationEntity | null>;
+  /** Revogação remove o registro: o token deixa de valer imediatamente. */
+  revoke(invitationId: string): Promise<void>;
 }

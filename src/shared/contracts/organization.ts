@@ -58,6 +58,25 @@ export const listMembersInputSchema = z.object({
 
 const ROLE_VALUES = ["owner", "admin", "developer", "reviewer", "viewer"] as const;
 
+/** Convite pendente do painel da equipe — nunca inclui token nem hash. */
+export const invitationDtoSchema = z.object({
+  id: z.string().min(1),
+  orgId: z.string().min(1),
+  email: z.string().min(1),
+  role: z.enum(ROLE_VALUES),
+  expiresAt: z.string(),
+  createdAt: z.string(),
+});
+
+export const listInvitationsInputSchema = z.object({
+  orgId: z.string().min(1),
+});
+
+export const revokeInvitationInputSchema = z.object({
+  orgId: z.string().min(1),
+  invitationId: z.string().min(1),
+});
+
 /** Organização do usuário autenticado, com o papel da membership e tamanho. */
 export const myOrganizationDtoSchema = organizationDtoSchema.extend({
   role: z.enum(ROLE_VALUES),
@@ -100,6 +119,9 @@ export type InviteMemberInput = z.infer<typeof inviteMemberInputSchema>;
 export type UpdateMemberRoleInput = z.infer<typeof updateMemberRoleInputSchema>;
 export type RemoveMemberInput = z.infer<typeof removeMemberInputSchema>;
 export type ListMembersInput = z.infer<typeof listMembersInputSchema>;
+export type InvitationDto = z.infer<typeof invitationDtoSchema>;
+export type ListInvitationsInput = z.infer<typeof listInvitationsInputSchema>;
+export type RevokeInvitationInput = z.infer<typeof revokeInvitationInputSchema>;
 export type MyOrganizationDto = z.infer<typeof myOrganizationDtoSchema>;
 export type InvitationCreatedDto = z.infer<typeof invitationCreatedDtoSchema>;
 export type InvitationPreviewDto = z.infer<typeof invitationPreviewDtoSchema>;

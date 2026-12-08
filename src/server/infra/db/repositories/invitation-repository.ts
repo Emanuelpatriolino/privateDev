@@ -45,5 +45,21 @@ export function createInvitationRepository(db: Db): InvitationRepository {
         data: { consumedAt },
       });
     },
+    async listPendingByOrg(orgId) {
+      const rows = await db.invitation.findMany({
+        where: { orgId, consumedAt: null },
+        orderBy: { createdAt: "desc" },
+      });
+      return rows.map(toInvitationEntity);
+    },
+    async findById(invitationId) {
+      const row = await db.invitation.findUnique({
+        where: { id: invitationId },
+      });
+      return row ? toInvitationEntity(row) : null;
+    },
+    async revoke(invitationId) {
+      await db.invitation.delete({ where: { id: invitationId } });
+    },
   };
 }
