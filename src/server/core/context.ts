@@ -10,6 +10,10 @@ import type {
   OrganizationRepository,
 } from "@/server/core/organizations/ports";
 import type { ProjectRepository } from "@/server/core/projects/ports";
+import type {
+  WorkspaceRepository,
+  WorkspaceRuntime,
+} from "@/server/core/workspaces/ports";
 import { InvalidInputError, PendingApprovalError, PermissionDeniedError } from "@/server/core/errors";
 import type { Role } from "@/shared/types/core";
 
@@ -40,6 +44,9 @@ export interface UseCaseContext {
   memberships: MembershipRepository;
   invitations: InvitationRepository;
   projects: ProjectRepository;
+  /** Workspaces e runtime de arquivos (Fase 3, ADR-0006). */
+  workspaces: WorkspaceRepository;
+  runtime: WorkspaceRuntime;
   audit: AuditRepository;
   /** Geração e hash de tokens (infra usa node:crypto; testes, fakes). */
   tokens: TokenPort;

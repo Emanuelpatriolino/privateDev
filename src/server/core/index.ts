@@ -8,3 +8,4 @@ export type {
 } from "@/server/core/context";
 export * from "@/server/core/organizations";
 export * from "@/server/core/projects";
+export * from "@/server/core/workspaces";

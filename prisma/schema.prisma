@@ -13,7 +13,7 @@ datasource db {
   provider = "postgresql"
 }
 
-// ─── Better Auth (ADR-0010) ────────────────────────────────────────────
+// ─── Better Auth (ADR-0010) ────────────────────────────────────────────────
 
 model User {
   id            String       @id @default(cuid())
@@ -26,6 +26,7 @@ model User {
   accounts      Account[]
   sessions      Session[]
   memberships   Membership[]
+  workspaces    Workspace[]
 
   @@map("users")
 }
@@ -126,7 +127,7 @@ model Invitation {
   @@map("invitations")
 }
 
-// ─── Domínio: projetos (Fase 1) e auditoria ───────────────────────────
+// ─── Domínio: projetos (Fase 1) e auditoria ───────────────────────────────
 
 model Project {
   id            String       @id @default(cuid())
@@ -138,9 +139,28 @@ model Project {
   createdAt     DateTime     @default(now()) @map("created_at")
   organization  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   auditEvents   AuditEvent[]
+  workspaces    Workspace[]
 
   @@unique([orgId, slug])
   @@map("projects")
+}
+
+// Workspace isolado por participante (seção 6 do plano). Na Fase 3 o
+// runtime é local (fs); Docker rootless preenche container_ref na Fase 4.
+model Workspace {
+  id           String   @id @default(cuid())
+  projectId    String   @map("project_id")
+  ownerId      String   @map("owner_id")
+  branch       String
+  status       String   @default("ready")
+  containerRef String?  @map("container_ref")
+  createdAt    DateTime @default(now()) @map("created_at")
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  owner        User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([ownerId])
+  @@map("workspaces")
 }
 
 // Auditoria somente inclusão: nunca atualizada nem excluída pela aplicação.

@@ -20,12 +20,13 @@ export type OperationKey =
   | "member.role.change"
   | "member.remove"
   | "invitation.revoke"
-  | "project.create";
+  | "project.create"
+  | "workspace.create";
 
 /**
  * Padrões da Fase 1:
  * - IA nunca gere membros nem organizações ("fixa" no plano);
- * - criar projeto por IA pede aprovação; por humano depende do papel;
+ * - criar projeto ou workspace por IA pede aprovação; por humano depende do papel;
  * - o papel de quem executa continua sendo checado pela matriz de
  *   permissões (src/shared/permissions) além desta política.
  */
@@ -36,6 +37,7 @@ export const OPERATION_POLICY: Record<OperationKey, PolicyRow> = {
   "member.remove": { human: "allow", ai: "deny", fixed: true },
   "invitation.revoke": { human: "allow", ai: "deny", fixed: true },
   "project.create": { human: "allow", ai: "ask", fixed: false },
+  "workspace.create": { human: "allow", ai: "ask", fixed: false },
 };
 
 export interface OperationActor {
