@@ -7,6 +7,10 @@ import {
   organizationRoutes,
 } from "@/server/adapters/http/routes/organizations";
 import { projectRoutes } from "@/server/adapters/http/routes/projects";
+import {
+  workspaceFileRoutes,
+  workspaceRoutes,
+} from "@/server/adapters/http/routes/workspaces";
 import { createInfrastructure } from "@/server/infra/db";
 
 /**
@@ -31,6 +35,8 @@ export function createApi(): Hono {
   app.route("/", organizationRoutes(infra));
   app.route("/", memberRoutes(infra));
   app.route("/", projectRoutes(infra));
+  app.route("/", workspaceRoutes(infra));
+  app.route("/", workspaceFileRoutes(infra));
   app.route("/", auditRoutes(infra));
   app.route("/", invitationRoutes(infra));
 

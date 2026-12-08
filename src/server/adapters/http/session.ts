@@ -3,7 +3,7 @@ import type { Context } from "hono";
 import { getAuth } from "@/server/adapters/auth/better-auth";
 import { jsonError } from "@/server/adapters/http/errors";
 import type { UseCaseContext } from "@/server/core/context";
-import { PermissionDeniedError } from "@/server/core/errors";
+import { NotFoundError, PermissionDeniedError } from "@/server/core/errors";
 import type { Infrastructure } from "@/server/infra/db";
 import type { Role } from "@/shared/types/core";
 
@@ -76,6 +76,20 @@ export async function requireMembershipRole(
   return membership.role;
 }
 
+/** Papel por projeto: resolve a organização dona e exige membership nela. */
+export async function requireProjectRole(
+  infra: Infrastructure,
+  projectId: string,
+  userId: string,
+): Promise<{ orgId: string; role: Role }> {
+  const project = await infra.projects.findById(projectId);
+  if (!project) {
+    throw new NotFoundError("Projeto não encontrado.");
+  }
+  const role = await requireMembershipRole(infra, project.orgId, userId);
+  return { orgId: project.orgId, role };
+}
+
 /** Monta o UseCaseContext com as portas de infra e o relógio real. */
 export function buildContext(
   infra: Infrastructure,
@@ -87,6 +101,8 @@ export function buildContext(
     memberships: infra.memberships,
     invitations: infra.invitations,
     projects: infra.projects,
+    workspaces: infra.workspaces,
+    runtime: infra.runtime,
     audit: infra.audit,
     tokens: infra.tokens,
     now: () => new Date(),

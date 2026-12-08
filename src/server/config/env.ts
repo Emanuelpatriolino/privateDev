@@ -42,3 +42,13 @@ export function isAuthConfigured(): boolean {
     process.env.BETTER_AUTH_SECRET.length >= 16
   );
 }
+
+/**
+ * Raiz dos workspaces locais (Fase 3, runtime fs — ADR-0006). Leitura
+ * direta e preguiçosa: não passa pelo getServerEnv() para não exigir
+ * segredos de auth onde só os arquivos são necessários.
+ */
+export function getWorkspacesRoot(): string {
+  const value = process.env.WORKSPACES_ROOT?.trim();
+  return value && value.length > 0 ? value : ".workspaces";
+}

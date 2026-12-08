@@ -3,6 +3,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 
 import { getPrisma } from "@/server/infra/db/client";
+import { getWorkspacesRoot } from "@/server/config/env";
 import { createAuditRepository } from "@/server/infra/db/repositories/audit-repository";
 import { createInvitationRepository } from "@/server/infra/db/repositories/invitation-repository";
 import {
@@ -10,6 +11,8 @@ import {
   createOrganizationRepository,
   createProjectRepository,
 } from "@/server/infra/db/repositories/organization-repository";
+import { createWorkspaceRepository } from "@/server/infra/db/repositories/workspace-repository";
+import { createLocalRuntime } from "@/server/infra/runtime/local-runtime";
 import type { TokenPort } from "@/server/core/context";
 
 /**
@@ -23,6 +26,8 @@ export function createInfrastructure() {
     memberships: createMembershipRepository(db),
     invitations: createInvitationRepository(db),
     projects: createProjectRepository(db),
+    workspaces: createWorkspaceRepository(db),
+    runtime: createLocalRuntime(getWorkspacesRoot()),
     audit: createAuditRepository(db),
     tokens: createTokenPort(),
   };
