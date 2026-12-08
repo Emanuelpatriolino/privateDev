@@ -6,6 +6,11 @@ import { decideOperation, type OperationKey } from "@/server/core/authz/policy";
 import type { AuditRepository } from "@/server/core/audit/ports";
 import type { ExecPort } from "@/server/core/exec/ports";
 import type {
+  CredentialBroker,
+  GitPort,
+  GitProviderPort,
+} from "@/server/core/git/ports";
+import type {
   InvitationRepository,
   MembershipRepository,
   OrganizationRepository,
@@ -50,6 +55,10 @@ export interface UseCaseContext {
   runtime: WorkspaceRuntime;
   /** Execução de comandos no runtime (Fase 4, seção 6.6). */
   exec: ExecPort;
+  /** Git do workspace, credenciais efêmeras e provedor remoto (Fase 4). */
+  git: GitPort;
+  credentials: CredentialBroker;
+  provider: GitProviderPort;
   audit: AuditRepository;
   /** Geração e hash de tokens (infra usa node:crypto; testes, fakes). */
   tokens: TokenPort;

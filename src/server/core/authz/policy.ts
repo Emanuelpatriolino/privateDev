@@ -22,12 +22,15 @@ export type OperationKey =
   | "invitation.revoke"
   | "project.create"
   | "workspace.create"
-  | "command.run";
+  | "command.run"
+  | "git.commit"
+  | "git.push"
+  | "git.sync";
 
 /**
  * Padrões da Fase 1:
  * - IA nunca gere membros nem organizações ("fixa" no plano);
- * - criar projeto ou workspace por IA pede aprovação; por humano depende do papel;
+ * - criar projeto por IA pede aprovação; por humano depende do papel;
  * - o papel de quem executa continua sendo checado pela matriz de
  *   permissões (src/shared/permissions) além desta política.
  */
@@ -42,6 +45,11 @@ export const OPERATION_POLICY: Record<OperationKey, PolicyRow> = {
   // Terminal (seção 6.6): humano executa direto; IA pede aprovação até
   // haver concessão e contêiner com rede restrita (Fase 4/5).
   "command.run": { human: "allow", ai: "ask", fixed: false },
+  // Git (seção 6.7): humano commita/envia direto; IA pede aprovação —
+  // salvar ≠ commit ≠ push, com broker de credenciais no push (ADR-0008).
+  "git.commit": { human: "allow", ai: "ask", fixed: false },
+  "git.push": { human: "allow", ai: "ask", fixed: false },
+  "git.sync": { human: "allow", ai: "ask", fixed: false },
 };
 
 export interface OperationActor {
