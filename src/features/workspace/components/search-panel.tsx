@@ -1,15 +1,35 @@
 "use client";
 
 import { File as FileIcon, Search } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { useWorkspaceStore } from "@/features/workspace/store/workspace-store";
 import { searchFiles } from "@/features/workspace/api/file-store";
+import { flattenPaths } from "@/features/workspace/api/file-tree";
+import { useWorkspaceFileTree } from "@/features/workspace/api/workspace-files";
 
+/**
+ * Busca da IDE (Fase 3, continuação): sobre a árvore real do workspace
+ * quando há API; sobre os mocks no modo demonstração. Busca por caminho —
+ * busca por conteúdo chega com a Fase 4/5.
+ */
 export function SearchPanel() {
   const [term, setTerm] = useState("");
   const openFile = useWorkspaceStore((state) => state.openFile);
-  const results = searchFiles(term);
+  const workspaceId = useWorkspaceStore((state) => state.workspaceId);
+  const { data: tree } = useWorkspaceFileTree(workspaceId ?? undefined);
+
+  const results = useMemo(() => {
+    const needle = term.trim().toLowerCase();
+    if (!needle) return [];
+    if (workspaceId) {
+      return flattenPaths(tree ?? [])
+        .filter((path) => path.toLowerCase().includes(needle))
+        .slice(0, 50)
+        .map((path) => ({ path, name: path.split("/").at(-1) ?? path }));
+    }
+    return searchFiles(term);
+  }, [term, workspaceId, tree]);
 
   return (
     <div className="flex h-full flex-col">

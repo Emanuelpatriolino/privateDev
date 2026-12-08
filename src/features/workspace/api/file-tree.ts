@@ -40,3 +40,16 @@ function sortTree(node: FileNode): void {
   });
   for (const child of node.children) sortTree(child);
 }
+
+/** Achata a árvore de volta na lista de caminhos de arquivos. */
+export function flattenPaths(tree: FileNode[]): string[] {
+  const out: string[] = [];
+  for (const node of tree) {
+    if (node.type === "file") {
+      out.push(node.path);
+    } else {
+      out.push(...flattenPaths(node.children ?? []));
+    }
+  }
+  return out;
+}

@@ -2,10 +2,17 @@
 
 import { Command } from "cmdk";
 import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 
 import { useWorkspaceStore } from "@/features/workspace/store/workspace-store";
 import { flattenFiles, FILE_TREE } from "@/mocks/files";
+import { flattenPaths } from "@/features/workspace/api/file-tree";
+import { useWorkspaceFileTree } from "@/features/workspace/api/workspace-files";
 
+/**
+ * Paleta de comandos (Fase 3, continuação): lista os arquivos reais do
+ * workspace quando há API; sobre os mocks no modo demonstração.
+ */
 export function CommandPalette() {
   const router = useRouter();
   const open = useWorkspaceStore((state) => state.paletteOpen);
@@ -14,8 +21,18 @@ export function CommandPalette() {
   const saveAll = useWorkspaceStore((state) => state.saveAll);
   const setBottomTab = useWorkspaceStore((state) => state.setBottomTab);
   const setRightTab = useWorkspaceStore((state) => state.setRightTab);
+  const workspaceId = useWorkspaceStore((state) => state.workspaceId);
+  const { data: tree } = useWorkspaceFileTree(workspaceId ?? undefined);
 
-  const files = flattenFiles(FILE_TREE).filter((node) => node.type === "file");
+  const files = useMemo(() => {
+    if (workspaceId) {
+      return flattenPaths(tree ?? []).map((path) => ({
+        path,
+        name: path.split("/").at(-1) ?? path,
+      }));
+    }
+    return flattenFiles(FILE_TREE).filter((node) => node.type === "file");
+  }, [workspaceId, tree]);
 
   const runCommandAction = (action: () => void) => {
     setPaletteOpen(false);
