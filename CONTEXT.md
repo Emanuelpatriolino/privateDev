@@ -18,7 +18,7 @@ PrivateDev: ambiente privado de desenvolvimento colaborativo para pessoas e IAs,
 
 ## Estado atual
 
-**Escopo atual: frontend completo (mockado) + Fase 1 do backend (núcleo e contratos) entregue.**
+**Escopo atual: frontend completo + Fase 1 (núcleo e contratos) e Fase 2 (gestão com dados reais) entregues.**
 
 Feito (frontend):
 - Fundação: Next.js 16.5 (App Router, TS strict com `noUncheckedIndexedAccess` e `exactOptionalPropertyTypes`), Tailwind 4, ESLint com max-lines 300 e zero warnings, tokens de design (tema escuro padrão, claro e sistema), fontes Inter + JetBrains Mono.
@@ -42,9 +42,19 @@ Feito (Fase 1 — backend, núcleo e contratos):
 - Contratos Zod compartilhados em `src/shared/contracts` (organização, projeto, auditoria) — tipos ponta a ponta entre núcleo, API e testes.
 - Qualidade: `npm run check` = typecheck + lint (zero warnings) + Vitest + build, todos verdes. 27 testes (núcleo com portas falsas + contrato HTTP do esqueleto). Regra de 300 linhas respeitada.
 
+Feito (Fase 2 — design system e gestão com dados reais):
+- Cliente HTTP tipado (`lib/api/api-client.ts`) e Better Auth no navegador (`lib/auth-client.ts`) — login, registro, sessão e aceite de convite reais nas telas públicas.
+- Jornada de organizações no backend: `POST /v1/organizations`, `GET /v1/me/organizations`, membros (listar/trocar papel/remover), convites (criar, listar pendentes, revogar) e aceite por token com hash — tudo pelo pipeline `defineUseCase` (política + matriz + Zod + auditoria).
+- Novos casos de uso da Fase 2: `listInvitations` e `revokeInvitation` (operação fixa `invitation.revoke`: IA nunca revoga), rotas `GET/DELETE /v1/organizations/:orgId/invitations[/:id]`, convite consumido vira 409 e revogação registra `invitation.revoked` na auditoria.
+- Dashboard com dados reais: stats e projetos via API, atividade recente lida da auditoria (`useOrgAudit`), tarefas com estado vazio honesto (quadro real chega na Fase 7).
+- Equipe com dados reais: membros, troca de papel, remoção, matriz de permissões e painel de convites pendentes com revogação (`invitations-table.tsx`); fundar organização e settings de organização reais.
+- Atividade do projeto real: `useProjectAudit` (auditoria por organização com filtro de projeto) nas telas de atividade e visão geral; `AuditAction` ampliado com as ações da Fase 1/2 e rótulos no feed.
+- Contratos Zod novos: `invitationDto`, `listInvitations`, `revokeInvitation` — tipos ponta a ponta núcleo → API → UI.
+- Qualidade: `npm run check` verde (typecheck + lint zero warnings + Vitest + build); 39 testes (6 novos de convites pendentes/revogação com portas falsas); fakes divididos em `fakes.ts` + `fakes-storage.ts` para respeitar o limite de 300 linhas.
+
 Pendente (próximas fases, fora deste escopo):
 - WebSocket (`server.ts` customizado), runtime de contêiner, broker de credenciais Git (Fase 4), MCP (Fase 6).
-- Integrar Better Auth ao frontend (telas login/registro hoje simulam sessão) e trocar os hooks de `features/*/api/` por cliente tipado da API Hono.
+- Fase 3: provisionamento de workspace, arquivos no contêiner, explorer/Monaco salvando de verdade, busca, diff e concorrência por hash.
 - Fluxo de aprovações humano completo (Fase 5) — hoje `PendingApprovalError` responde 202.
 - i18n runtime (next-intl) — hoje pt-BR inline + catálogo parcial em `src/i18n/`; decidir ADR.
 - Testes de integração com Postgres real no CI e `check:arch` (boundaries).
@@ -55,8 +65,6 @@ Pendente (próximas fases, fora deste escopo):
 - Tema escuro padrão, claro e sistema; acento violeta; verde/azul/âmbar/vermelho para sincronização (ADR-0003).
 - Rotas em inglês, interface pt-BR.
 - Frontend antes do backend, com fronteira de dados pronta para trocar (hooks por domínio).
-- Better Auth só identidade/sessão; organizações e papéis são domínio do núcleo (ADR-0010).
-- Prisma 7 com driver adapter pg; cliente gerado fica em `src/generated` (gitignored) e só `infra/db` o importa (ADR-0007).
 
 ## Problemas conhecidos
 
@@ -66,6 +74,6 @@ Pendente (próximas fases, fora deste escopo):
 
 ## Próximos passos
 
-1. Fase 2: design system e gestão com dados reais (login Better Auth no frontend, dashboard, projetos, equipe e convites consumindo a API).
-2. Fase 3: workspaces e runtime (provisionamento, arquivos no contêiner, Monaco sobre dados reais).
+1. Fase 3: workspace e IDE real (provisionamento, arquivos no contêiner, explorer, Monaco, salvar, busca, diff e concorrência por hash).
+2. Fase 4: terminal e Git (xterm/WebSocket, GitHub App, broker de credenciais, commit/push, PR).
 3. CI com Postgres para os testes de integração dos repositórios.

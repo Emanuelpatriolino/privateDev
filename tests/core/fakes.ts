@@ -1,5 +1,3 @@
-import type { AuditEventEntity, RecordAuditRequest } from "@/server/core/audit/entity";
-import type { AuditRepository } from "@/server/core/audit/ports";
 import type { TokenPort, UseCaseContext } from "@/server/core/context";
 import type {
   InvitationEntity,
@@ -11,22 +9,26 @@ import type {
   MembershipRepository,
   OrganizationRepository,
 } from "@/server/core/organizations/ports";
-import type { ProjectEntity } from "@/server/core/projects/entity";
-import type { ProjectRepository } from "@/server/core/projects/ports";
-import type { AuditEventDto } from "@/shared/contracts/audit";
 import type { Role } from "@/shared/types/core";
+
+import { FakeAudit, FakeProjects } from "./fakes-storage";
 
 /**
  * Portas falsas em memória para os testes do núcleo (seção 13.4).
  * Determinísticas: ids sequenciais e relógio controlado.
  */
 
-export function fakeActor(role: Role, id = "user-1", name = "Emanuel Costa") {
+export function fakeActor(
+  role: Role,
+  id = "user-1",
+  name = "Emanuel Costa",
+  email?: string,
+) {
   return {
     kind: "human" as const,
     id,
     name,
-    email: `${id}@devcoletiva.dev`,
+    email: email ?? `${id}@devcoletiva.dev`,
     role,
   };
 }
@@ -94,7 +96,6 @@ export class FakeMemberships implements MembershipRepository {
   async findById(membershipId: string) {
     return this.rows.find((row) => row.id === membershipId && !row.deleted) ?? null;
   }
-
   async findByOrgAndUser(orgId: string, userId: string) {
     return (
       this.rows.find((row) => row.orgId === orgId && row.userId === userId && !row.deleted) ??
@@ -105,6 +106,12 @@ export class FakeMemberships implements MembershipRepository {
   async countByOrgAndRole(orgId: string, role: MembershipEntity["role"]) {
     return this.rows.filter((row) => row.orgId === orgId && row.role === role && !row.deleted)
       .length;
+  }
+  async countByOrg(orgId: string) {
+    return this.rows.filter((row) => row.orgId === orgId && !row.deleted).length;
+  }
+  async listByUser(userId: string) {
+    return this.rows.filter((row) => row.userId === userId && !row.deleted);
   }
 
   async updateRole(membershipId: string, role: MembershipEntity["role"]) {
@@ -126,7 +133,7 @@ export class FakeMemberships implements MembershipRepository {
 }
 
 export class FakeInvitations implements InvitationRepository {
-  private rows: InvitationEntity[] = [];
+  private rows: (InvitationEntity & { tokenHash: string })[] = [];
 
   async create(input: {
     orgId: string;
@@ -135,7 +142,7 @@ export class FakeInvitations implements InvitationRepository {
     tokenHash: string;
     expiresAt: Date;
   }) {
-    const row: InvitationEntity = {
+    const row = {
       id: `inv-${this.rows.length + 1}`,
       orgId: input.orgId,
       email: input.email,
@@ -143,6 +150,7 @@ export class FakeInvitations implements InvitationRepository {
       expiresAt: input.expiresAt,
       createdAt: new Date("2026-12-01T12:00:00Z"),
       consumedAt: null,
+      tokenHash: input.tokenHash,
     };
     this.rows.push(row);
     return row;
@@ -151,79 +159,28 @@ export class FakeInvitations implements InvitationRepository {
   async findByEmailAndOrg(email: string, orgId: string) {
     return this.rows.find((row) => row.email === email && row.orgId === orgId) ?? null;
   }
-}
-
-export class FakeProjects implements ProjectRepository {
-  private rows: ProjectEntity[] = [];
-
-  async create(input: {
-    orgId: string;
-    name: string;
-    slug: string;
-    description: string;
-    defaultBranch: string;
-  }) {
-    const row: ProjectEntity = { id: `proj-${this.rows.length + 1}`, ...input, createdAt: new Date("2026-12-01T12:00:00Z") };
-    this.rows.push(row);
-    return row;
+  async findByTokenHash(tokenHash: string) {
+    return this.rows.find((row) => row.tokenHash === tokenHash) ?? null;
   }
-
-  async findById(projectId: string) {
-    return this.rows.find((row) => row.id === projectId) ?? null;
+  async markConsumed(invitationId: string, consumedAt: Date) {
+    const row = this.rows.find((item) => item.id === invitationId);
+    if (row) row.consumedAt = consumedAt;
   }
-
-  async findByIdInOrg(orgId: string, projectId: string) {
-    return (
-      this.rows.find((row) => row.id === projectId && row.orgId === orgId) ?? null
-    );
+  async listPendingByOrg(orgId: string) {
+    return this.rows
+      .filter((row) => row.orgId === orgId && row.consumedAt === null)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
-
-  async findBySlugInOrg(orgId: string, slug: string) {
-    return this.rows.find((row) => row.slug === slug && row.orgId === orgId) ?? null;
+  async findById(invitationId: string) {
+    return this.rows.find((row) => row.id === invitationId) ?? null;
   }
-
-  async listByOrg(orgId: string) {
-    return this.rows.filter((row) => row.orgId === orgId);
-  }
-}
-
-export class FakeAudit implements AuditRepository {
-  readonly events: AuditEventEntity[] = [];
-
-  async record(request: RecordAuditRequest) {
-    const row: AuditEventEntity = {
-      id: `evt-${this.events.length + 1}`,
-      orgId: request.orgId,
-      projectId: request.projectId ?? null,
-      actor: request.actor,
-      action: request.action,
-      target: request.target,
-      metadata: request.metadata ?? null,
-      createdAt: new Date("2026-12-01T12:00:00Z"),
-    };
-    this.events.push(row);
-    return row;
-  }
-
-  async listByOrg(orgId: string, limit: number) {
-    return this.events.filter((event) => event.orgId === orgId).slice(0, limit);
-  }
-
-  toDto(event: AuditEventEntity): AuditEventDto {
-    return {
-      id: event.id,
-      orgId: event.orgId,
-      projectId: event.projectId,
-      actor: event.actor,
-      action: event.action,
-      target: event.target,
-      createdAt: event.createdAt.toISOString(),
-    };
+  async revoke(invitationId: string) {
+    this.rows = this.rows.filter((row) => row.id !== invitationId);
   }
 }
 
 export const fakeTokens: TokenPort = {
-  generate: () => "token-em-claro",
+  generate: () => `pdl_${"a".repeat(64)}`,
   hash: (value: string) => `hash:${value}`,
 };
 
@@ -253,6 +210,8 @@ export function fakeContext(
     kind?: "human" | "ai";
     userId?: string;
     userName?: string;
+    userEmail?: string;
+    now?: Date;
   },
   infra?: FakeInfra & { tokens: TokenPort },
 ): UseCaseContext & { audit: FakeAudit; memberships: FakeMemberships } {
@@ -264,6 +223,7 @@ export function fakeContext(
           overrides?.role ?? "owner",
           overrides?.userId ?? "user-1",
           overrides?.userName ?? "Emanuel Costa",
+          overrides?.userEmail,
         );
   return {
     actor,
@@ -273,6 +233,6 @@ export function fakeContext(
     projects: bundle.projects,
     audit: bundle.audit,
     tokens: bundle.tokens,
-    now: () => new Date("2026-12-05T12:00:00Z"),
+    now: () => overrides?.now ?? new Date("2026-12-05T12:00:00Z"),
   };
 }
