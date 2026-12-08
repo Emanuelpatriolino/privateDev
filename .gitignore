@@ -46,3 +46,4 @@ node_modules/
 
 # prisma generated client (npx prisma generate)
 /src/generated
+.workspaces/

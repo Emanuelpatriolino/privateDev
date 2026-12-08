@@ -18,7 +18,7 @@ PrivateDev: ambiente privado de desenvolvimento colaborativo para pessoas e IAs,
 
 ## Estado atual
 
-**Escopo atual: frontend completo + Fase 1 (núcleo e contratos) e Fase 2 (gestão com dados reais) entregues.**
+**Escopo atual: frontend completo + Fases 1, 2 e 3 (primeira fatia: workspaces e arquivos com concorrência por hash) entregues.**
 
 Feito (frontend):
 - Fundação: Next.js 16.5 (App Router, TS strict com `noUncheckedIndexedAccess` e `exactOptionalPropertyTypes`), Tailwind 4, ESLint com max-lines 300 e zero warnings, tokens de design (tema escuro padrão, claro e sistema), fontes Inter + JetBrains Mono.
@@ -52,9 +52,18 @@ Feito (Fase 2 — design system e gestão com dados reais):
 - Contratos Zod novos: `invitationDto`, `listInvitations`, `revokeInvitation` — tipos ponta a ponta núcleo → API → UI.
 - Qualidade: `npm run check` verde (typecheck + lint zero warnings + Vitest + build); 39 testes (6 novos de convites pendentes/revogação com portas falsas); fakes divididos em `fakes.ts` + `fakes-storage.ts` para respeitar o limite de 300 linhas.
 
+Feito (Fase 3 — workspaces e arquivos, primeira fatia):
+- Modelo `Workspace` no Prisma (projeto, owner, branch, status, container_ref) com migration `1_workspace`; cliente gerado em `src/generated`.
+- Porta `WorkspaceRuntime` (ADR-0006) com implementação local fs (`infra/runtime/local-runtime.ts`): provisionamento, listagem, leitura e escrita com **concorrência por hash** — escrever sem o hash do conteúdo lido vira 409; fuga de diretório (`../`) vira 400. Docker rootless troca a implementação na Fase 4 sem tocar no núcleo.
+- Casos de uso: `createWorkspace` (política `workspace.create`: humano permite, IA pede aprovação), `listWorkspaces`, `listFiles`, `readFile`, `saveFile` (permissão `files.write`; salvar nunca commita — ação `file.saved` na auditoria).
+- Rotas: `POST/GET /v1/projects/:projectId/workspaces`, `GET /v1/workspaces/:id/files`, `GET/PUT /v1/workspaces/:id/file`; papel resolvido pela organização dona do projeto (`requireProjectRole`).
+- Contratos Zod em `src/shared/contracts/workspace.ts` (workspace, FileEntry, FileContent, save com baseHash).
+- Workspaces reais no frontend: listagem, criação (branch opcional, padrão do projeto) e estados de carregando/vazio/erro; IDE continua no store mockado (integrar Monaco à API é a segunda fatia).
+- Qualidade: `npm run check` verde; 50 testes (11 novos: 7 de jornada workspace/arquivos com fakes + 4 do runtime local com fs real em tmpdir); fakes em `fakes.ts` + `fakes-storage.ts` (199 linhas).
+
 Pendente (próximas fases, fora deste escopo):
 - WebSocket (`server.ts` customizado), runtime de contêiner, broker de credenciais Git (Fase 4), MCP (Fase 6).
-- Fase 3: provisionamento de workspace, arquivos no contêiner, explorer/Monaco salvando de verdade, busca, diff e concorrência por hash.
+- Fase 3, segunda fatia: IDE sobre dados reais (explorer/Monaco lendo e salvando via API, busca e diff reais).
 - Fluxo de aprovações humano completo (Fase 5) — hoje `PendingApprovalError` responde 202.
 - i18n runtime (next-intl) — hoje pt-BR inline + catálogo parcial em `src/i18n/`; decidir ADR.
 - Testes de integração com Postgres real no CI e `check:arch` (boundaries).
@@ -74,6 +83,6 @@ Pendente (próximas fases, fora deste escopo):
 
 ## Próximos passos
 
-1. Fase 3: workspace e IDE real (provisionamento, arquivos no contêiner, explorer, Monaco, salvar, busca, diff e concorrência por hash).
+1. Fase 3 (continuação): IDE sobre dados reais — explorer e Monaco lendo/salvando via API com baseHash, busca e diff.
 2. Fase 4: terminal e Git (xterm/WebSocket, GitHub App, broker de credenciais, commit/push, PR).
 3. CI com Postgres para os testes de integração dos repositórios.

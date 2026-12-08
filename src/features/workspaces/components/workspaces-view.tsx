@@ -1,13 +1,14 @@
 "use client";
 
-import { Bot, Plus, User, SquareTerminal } from "lucide-react";
+import { Plus, SquareTerminal, User } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { ActorChip } from "@/components/common/actor-chip";
-import { SyncBadge } from "@/components/common/sync-badge";
 import { PageHeader } from "@/components/layout/page-header";
+import { EmptyState } from "@/components/feedback/empty-state";
+import { ListSkeleton } from "@/components/feedback/list-skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -24,19 +25,41 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useWorkspaces } from "@/features/workspaces/api/use-workspaces";
-import { WORKSPACE_STATES_LABELS } from "@/mocks/workspaces";
-import type { WorkspaceType } from "@/shared/types/core";
+  useCreateWorkspace,
+  useWorkspaces,
+} from "@/features/workspaces/api/use-workspaces";
+import type { WorkspaceDto } from "@/shared/contracts/workspace";
 import { formatDate } from "@/shared/utils/format";
 
+const STATUS_META: Record<
+  WorkspaceDto["status"],
+  { label: string; variant: "success" | "warning" | "danger" | "neutral" }
+> = {
+  creating: { label: "provisionando", variant: "warning" },
+  ready: { label: "pronto", variant: "success" },
+  error: { label: "erro", variant: "danger" },
+  stopped: { label: "suspenso", variant: "neutral" },
+};
+
 function CreateWorkspaceDialog({ projectId }: { projectId: string }) {
-  const [type, setType] = useState<WorkspaceType>("personal");
+  const create = useCreateWorkspace(projectId);
+  const [branch, setBranch] = useState("");
+
+  const handleCreate = async () => {
+    try {
+      const workspace = await create.mutateAsync(
+        branch.trim() ? { branch: branch.trim() } : {},
+      );
+      toast.success(
+        `Workspace pronto na branch ${workspace.branch} — ambiente isolado provisionado.`,
+      );
+      setBranch("");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Erro ao provisionar workspace.",
+      );
+    }
+  };
 
   return (
     <Dialog>
@@ -50,47 +73,31 @@ function CreateWorkspaceDialog({ projectId }: { projectId: string }) {
         <DialogHeader>
           <DialogTitle>Novo workspace</DialogTitle>
           <DialogDescription>
-            Clone, branch própria, contêiner isolado e terminal. Provisionamento
-            real chega na Fase 3.
+            Ambiente isolado com branch própria para você trabalhar sem pisar
+            no trabalho dos demais. Provisionamento real da Fase 3.
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="space-y-4">
           <div className="space-y-1.5">
-            <Label>Tipo</Label>
-            <Select
-              value={type}
-              onValueChange={(value) => setType(value as WorkspaceType)}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="personal">Pessoal (humano)</SelectItem>
-                <SelectItem value="agent">Agente (IA delegada)</SelectItem>
-              </SelectContent>
-            </Select>
+            <Label htmlFor="ws-branch">Branch (opcional)</Label>
+            <Input
+              id="ws-branch"
+              placeholder="padrão do projeto quando vazio"
+              value={branch}
+              onChange={(event) => setBranch(event.target.value)}
+            />
             <p className="text-[11px] text-muted-foreground">
-              Branch gerada: {" "}
-              <span className="font-mono">
-                {type === "personal" ? "ws/<pessoa>-<slug>" : "agent/<provedor>-<pessoa>-<slug>"}
-              </span>
+              Sem valor, o workspace nasce na branch padrão do projeto.
             </p>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="ws-name">Identificador</Label>
-            <Input id="ws-name" placeholder="ex.: emanuel-main" />
           </div>
         </DialogBody>
         <DialogFooter>
           <Button
             size="sm"
-            onClick={() =>
-              toast.success(
-                `Workspace ${type} criado para o projeto ${projectId} (simulação)`,
-              )
-            }
+            disabled={create.isPending}
+            onClick={() => void handleCreate()}
           >
-            Provisionar
+            {create.isPending ? "Provisionando..." : "Provisionar"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -99,56 +106,62 @@ function CreateWorkspaceDialog({ projectId }: { projectId: string }) {
 }
 
 export function WorkspacesView({ projectId }: { projectId: string }) {
-  const { data: workspaces, isLoading } = useWorkspaces(projectId);
+  const { data: workspaces, isLoading, isError } = useWorkspaces(projectId);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Workspaces"
-        description="Um ambiente por participante. Workspaces ociosos são suspensos; o volume persiste."
+        description="Um ambiente por participante. Salvar não é commit: commit não é push."
         actions={<CreateWorkspaceDialog projectId={projectId} />}
       />
 
-      {isLoading ? (
-        <p className="text-sm text-muted-foreground">Carregando...</p>
-      ) : (
+      {isLoading ? <ListSkeleton rows={2} /> : null}
+
+      {isError ? (
+        <EmptyState
+          icon={SquareTerminal}
+          title="Não foi possível carregar"
+          description="Erro ao buscar os workspaces do projeto. Verifique a sessão e tente novamente."
+        />
+      ) : null}
+
+      {!isLoading && !isError && (workspaces ?? []).length === 0 ? (
+        <EmptyState
+          icon={SquareTerminal}
+          title="Nenhum workspace ainda"
+          description="Crie o primeiro workspace — ambiente isolado com branch própria e arquivos do projeto."
+        />
+      ) : null}
+
+      {!isLoading && !isError && (workspaces ?? []).length > 0 ? (
         <div className="grid gap-4 md:grid-cols-2">
           {(workspaces ?? []).map((workspace) => (
             <Card key={workspace.id}>
               <CardContent className="space-y-3 pt-4">
                 <div className="flex items-start justify-between gap-2">
                   <ActorChip
-                    actor={workspace.owner}
+                    actor={{
+                      id: workspace.ownerId,
+                      kind: "human",
+                      name: workspace.ownerName,
+                    }}
                     size="sm"
-                    showDelegator
                   />
-                  <Badge
-                    variant={
-                      workspace.state === "running"
-                        ? "success"
-                        : workspace.state === "idle"
-                          ? "warning"
-                          : "neutral"
-                    }
-                  >
-                    {WORKSPACE_STATES_LABELS[workspace.state]}
+                  <Badge variant={STATUS_META[workspace.status].variant}>
+                    {STATUS_META[workspace.status].label}
                   </Badge>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1 font-mono">
-                    {workspace.type === "agent" ? (
-                      <Bot className="h-3 w-3" aria-hidden />
-                    ) : (
-                      <User className="h-3 w-3" aria-hidden />
-                    )}
+                    <User className="h-3 w-3" aria-hidden />
                     {workspace.branch}
                   </span>
-                  <SyncBadge state={workspace.syncState} />
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] text-muted-foreground">
                     criado {formatDate(workspace.createdAt)} ·{" "}
-                    {workspace.container}
+                    {workspace.containerRef ?? "sem runtime"}
                   </span>
                   <Link
                     href={`/workspaces/${workspace.id}`}
@@ -162,7 +175,7 @@ export function WorkspacesView({ projectId }: { projectId: string }) {
             </Card>
           ))}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
