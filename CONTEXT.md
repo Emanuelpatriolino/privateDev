@@ -61,12 +61,13 @@ Feito (Fase 3 — workspaces e arquivos, primeira fatia):
 - Workspaces reais no frontend: listagem, criação (branch opcional, padrão do projeto) e estados de carregando/vazio/erro; IDE continua no store mockado (integrar Monaco à API é a segunda fatia).
 - **Fase 3, segunda fatia — IDE sobre dados reais**: `/workspaces/[id]` lê `params` (Promise do Next 16) e liga o store ao workspace real (`initWorkspace`); explorer lista a árvore real (`useWorkspaceFileTree` + `buildFileTree` a partir da lista plana da API); abrir arquivo busca `GET /v1/workspaces/:id/file` com cache por hash; `Ctrl+S` salva via `PUT` com `baseHash` — 409 vira conflito com recarga do conteúdo atual; `receiveExternalChange` real relê o arquivo e só sinaliza conflito se o disco divergiu (a simulação de 25s segue só no modo mock, que continua disponível para demos).
 - Camada nova: `features/workspace/api/workspace-files.ts` (leitura/salvamento reais com as mesmas formas do file-store) e `file-tree.ts` (função pura lista plana → árvore); cliente HTTP ganhou `api.put`.
-- Ainda mockado na IDE: busca do painel lateral, paleta de comandos, painel Git e terminal (git/terminal são Fase 4; busca e diff reais ficam para a continuação).
+- Ainda mockado na IDE: painel Git e terminal (git/terminal são Fase 4).
+- **Fase 3, continuação**: busca do painel lateral e paleta de comandos (`Ctrl+K`) passam a listar os arquivos reais do workspace (`flattenPaths` sobre a árvore da API) — no modo mock continuam sobre os seeds; busca por conteúdo e diff real ficam para a Fase 4/5.
 - Qualidade: `npm run check` verde; 50 testes (11 novos: 7 de jornada workspace/arquivos com fakes + 4 do runtime local com fs real em tmpdir); fakes em `fakes.ts` + `fakes-storage.ts` (199 linhas); store da IDE em 292 linhas com ações extraídas para respeitar max-lines-per-function.
 
 Pendente (próximas fases, fora deste escopo):
 - WebSocket (`server.ts` customizado), runtime de contêiner, broker de credenciais Git (Fase 4), MCP (Fase 6).
-- Fase 3, continuação: busca real no painel lateral, diff real e paleta de comandos sobre a árvore real (hoje usam os mocks).
+- Busca por conteúdo e diff real na IDE (Fase 4/5); painel Git e terminal reais são Fase 4.
 - Fluxo de aprovações humano completo (Fase 5) — hoje `PendingApprovalError` responde 202.
 - i18n runtime (next-intl) — hoje pt-BR inline + catálogo parcial em `src/i18n/`; decidir ADR.
 - Testes de integração com Postgres real no CI e `check:arch` (boundaries).
@@ -86,6 +87,6 @@ Pendente (próximas fases, fora deste escopo):
 
 ## Próximos passos
 
-1. Fase 3 (continuação): busca e diff reais na IDE; paleta de comandos sobre a árvore real.
-2. Fase 4: terminal e Git (xterm/WebSocket, GitHub App, broker de credenciais, commit/push, PR).
-3. CI com Postgres para os testes de integração dos repositórios.
+1. Fase 4: terminal e Git (xterm/WebSocket, GitHub App, broker de credenciais, commit/push, PR); busca por conteúdo e diff reais entram junto.
+2. CI com Postgres para os testes de integração dos repositórios.
+3. Fase 5: acesso por IA (links, modo agente com escrita, aprovação de push).
