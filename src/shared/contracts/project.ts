@@ -9,6 +9,7 @@ export const projectDtoSchema = z.object({
   slug: z.string().min(1),
   description: z.string(),
   defaultBranch: z.string().min(1),
+  repoUrl: z.string().nullable(),
   createdAt: z.string(),
 });
 
@@ -22,6 +23,8 @@ export const createProjectInputSchema = z.object({
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use apenas minúsculas, números e hífens"),
   description: z.string().max(400).optional(),
   defaultBranch: z.string().min(1).max(120).optional(),
+  /** Repositório oficial do projeto (GitHub) — usado por Git na Fase 4. */
+  repoUrl: z.string().max(300).optional(),
 });
 
 export const listProjectsInputSchema = z.object({

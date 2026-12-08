@@ -10,3 +10,4 @@ export * from "@/server/core/organizations";
 export * from "@/server/core/projects";
 export * from "@/server/core/workspaces";
 export * from "@/server/core/exec";
+export * from "@/server/core/git";
