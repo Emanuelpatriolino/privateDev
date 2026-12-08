@@ -1,13 +1,82 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { MEMBERS } from "@/mocks/members";
-import type { Member } from "@/shared/types/core";
+import { api } from "@/lib/api/api-client";
+import type {
+  InvitationCreatedDto,
+  MembershipDto,
+} from "@/shared/contracts/organization";
+import type { Member, Role } from "@/shared/types/core";
 
-export function useMembers() {
+/** Mapeia a membership da API para o ator completo usado na UI. */
+function toMember(dto: MembershipDto): Member {
+  return {
+    id: dto.id,
+    actor: { id: dto.userId, kind: "human", name: dto.userName },
+    email: dto.userEmail,
+    role: dto.role,
+    joinedAt: dto.createdAt,
+  };
+}
+
+export function useMembers(orgId?: string) {
   return useQuery({
-    queryKey: ["members"],
-    queryFn: async (): Promise<Member[]> => MEMBERS,
+    queryKey: ["members", orgId],
+    queryFn: async (): Promise<Member[]> => {
+      const dtos = await api.get<MembershipDto[]>(
+        `/api/v1/organizations/${orgId}/members`,
+      );
+      return dtos.map(toMember);
+    },
+    enabled: Boolean(orgId),
+  });
+}
+
+export interface InviteValues {
+  email: string;
+  role: Exclude<Role, "owner">;
+}
+
+export function useInviteMember(orgId: string | undefined) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (values: InviteValues) => {
+      if (!orgId) throw new Error("Organização não resolvida.");
+      return api.post<InvitationCreatedDto>(
+        `/api/v1/organizations/${orgId}/invitations`,
+        { ...values, orgId, expiresInDays: 7 },
+      );
+    },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["members", orgId] });
+    },
+  });
+}
+
+export function useUpdateMemberRole(orgId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { membershipId: string; role: Role }) =>
+      api.patch<MembershipDto>(
+        `/api/v1/organizations/${orgId}/members/${input.membershipId}`,
+        { ...input, orgId },
+      ),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["members", orgId] });
+    },
+  });
+}
+
+export function useRemoveMember(orgId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (membershipId: string) =>
+      api.delete<{ removed: boolean }>(
+        `/api/v1/organizations/${orgId}/members/${membershipId}`,
+      ),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["members", orgId] });
+    },
   });
 }
