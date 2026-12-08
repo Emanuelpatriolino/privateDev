@@ -39,6 +39,7 @@ async function request<T>(method: string, path: string, options?: RequestOptions
 export const api = {
   get: <T>(path: string) => request<T>("GET", path),
   post: <T>(path: string, json?: unknown) => request<T>("POST", path, { json }),
+  put: <T>(path: string, json?: unknown) => request<T>("PUT", path, { json }),
   patch: <T>(path: string, json?: unknown) => request<T>("PATCH", path, { json }),
   delete: <T>(path: string) => request<T>("DELETE", path),
 };

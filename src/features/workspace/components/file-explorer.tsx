@@ -3,8 +3,10 @@
 import { File as FileIcon, FolderClosed, FolderOpen, Minus } from "lucide-react";
 import { useState } from "react";
 
+import { EmptyState } from "@/components/feedback/empty-state";
+import { ListSkeleton } from "@/components/feedback/list-skeleton";
 import { useWorkspaceStore } from "@/features/workspace/store/workspace-store";
-import { FILE_TREE } from "@/mocks/files";
+import { useWorkspaceFileTree } from "@/features/workspace/api/workspace-files";
 import type { FileNode } from "@/shared/types/core";
 import { cn } from "@/shared/utils/cn";
 
@@ -66,21 +68,48 @@ const TreeItem = ({ node, depth }: { node: FileNode; depth: number }) => {
   );
 };
 
+/**
+ * Explorer real (Fase 3): a árvore vem dos arquivos do workspace via
+ * /api/v1 — lista plana convertida em hierarquia no cliente.
+ */
 export function FileExplorer() {
+  const workspaceId = useWorkspaceStore((state) => state.workspaceId);
+  const { data: tree, isLoading, isError } = useWorkspaceFileTree(workspaceId ?? undefined);
+
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between border-b border-border px-3 py-2">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          YouLinkUp
+          Arquivos
         </span>
         <span className="text-[10px] text-muted-foreground">
           <Minus className="h-3 w-3" aria-hidden />
         </span>
       </div>
       <div className="flex-1 overflow-y-auto p-1.5">
-        {FILE_TREE.map((node) => (
-          <TreeItem key={node.path} node={node} depth={0} />
-        ))}
+        {isLoading ? <ListSkeleton rows={6} /> : null}
+
+        {isError ? (
+          <EmptyState
+            icon={FileIcon}
+            title="Não foi possível carregar"
+            description="Erro ao listar os arquivos do workspace. Verifique a sessão e tente novamente."
+          />
+        ) : null}
+
+        {!isLoading && !isError && (tree ?? []).length === 0 ? (
+          <EmptyState
+            icon={FileIcon}
+            title="Workspace vazio"
+            description="Nenhum arquivo ainda — o primeiro salvar cria a estrutura no runtime."
+          />
+        ) : null}
+
+        {!isLoading && !isError
+          ? (tree ?? []).map((node) => (
+              <TreeItem key={node.path} node={node} depth={0} />
+            ))
+          : null}
       </div>
     </div>
   );

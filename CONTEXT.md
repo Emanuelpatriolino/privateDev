@@ -18,7 +18,7 @@ PrivateDev: ambiente privado de desenvolvimento colaborativo para pessoas e IAs,
 
 ## Estado atual
 
-**Escopo atual: frontend completo + Fases 1, 2 e 3 (primeira fatia: workspaces e arquivos com concorrência por hash) entregues.**
+**Escopo atual: frontend completo + Fases 1, 2 e 3 (workspaces, arquivos e IDE lendo/salvando dados reais) entregues.**
 
 Feito (frontend):
 - Fundação: Next.js 16.5 (App Router, TS strict com `noUncheckedIndexedAccess` e `exactOptionalPropertyTypes`), Tailwind 4, ESLint com max-lines 300 e zero warnings, tokens de design (tema escuro padrão, claro e sistema), fontes Inter + JetBrains Mono.
@@ -59,11 +59,14 @@ Feito (Fase 3 — workspaces e arquivos, primeira fatia):
 - Rotas: `POST/GET /v1/projects/:projectId/workspaces`, `GET /v1/workspaces/:id/files`, `GET/PUT /v1/workspaces/:id/file`; papel resolvido pela organização dona do projeto (`requireProjectRole`).
 - Contratos Zod em `src/shared/contracts/workspace.ts` (workspace, FileEntry, FileContent, save com baseHash).
 - Workspaces reais no frontend: listagem, criação (branch opcional, padrão do projeto) e estados de carregando/vazio/erro; IDE continua no store mockado (integrar Monaco à API é a segunda fatia).
-- Qualidade: `npm run check` verde; 50 testes (11 novos: 7 de jornada workspace/arquivos com fakes + 4 do runtime local com fs real em tmpdir); fakes em `fakes.ts` + `fakes-storage.ts` (199 linhas).
+- **Fase 3, segunda fatia — IDE sobre dados reais**: `/workspaces/[id]` lê `params` (Promise do Next 16) e liga o store ao workspace real (`initWorkspace`); explorer lista a árvore real (`useWorkspaceFileTree` + `buildFileTree` a partir da lista plana da API); abrir arquivo busca `GET /v1/workspaces/:id/file` com cache por hash; `Ctrl+S` salva via `PUT` com `baseHash` — 409 vira conflito com recarga do conteúdo atual; `receiveExternalChange` real relê o arquivo e só sinaliza conflito se o disco divergiu (a simulação de 25s segue só no modo mock, que continua disponível para demos).
+- Camada nova: `features/workspace/api/workspace-files.ts` (leitura/salvamento reais com as mesmas formas do file-store) e `file-tree.ts` (função pura lista plana → árvore); cliente HTTP ganhou `api.put`.
+- Ainda mockado na IDE: busca do painel lateral, paleta de comandos, painel Git e terminal (git/terminal são Fase 4; busca e diff reais ficam para a continuação).
+- Qualidade: `npm run check` verde; 50 testes (11 novos: 7 de jornada workspace/arquivos com fakes + 4 do runtime local com fs real em tmpdir); fakes em `fakes.ts` + `fakes-storage.ts` (199 linhas); store da IDE em 292 linhas com ações extraídas para respeitar max-lines-per-function.
 
 Pendente (próximas fases, fora deste escopo):
 - WebSocket (`server.ts` customizado), runtime de contêiner, broker de credenciais Git (Fase 4), MCP (Fase 6).
-- Fase 3, segunda fatia: IDE sobre dados reais (explorer/Monaco lendo e salvando via API, busca e diff reais).
+- Fase 3, continuação: busca real no painel lateral, diff real e paleta de comandos sobre a árvore real (hoje usam os mocks).
 - Fluxo de aprovações humano completo (Fase 5) — hoje `PendingApprovalError` responde 202.
 - i18n runtime (next-intl) — hoje pt-BR inline + catálogo parcial em `src/i18n/`; decidir ADR.
 - Testes de integração com Postgres real no CI e `check:arch` (boundaries).
@@ -83,6 +86,6 @@ Pendente (próximas fases, fora deste escopo):
 
 ## Próximos passos
 
-1. Fase 3 (continuação): IDE sobre dados reais — explorer e Monaco lendo/salvando via API com baseHash, busca e diff.
+1. Fase 3 (continuação): busca e diff reais na IDE; paleta de comandos sobre a árvore real.
 2. Fase 4: terminal e Git (xterm/WebSocket, GitHub App, broker de credenciais, commit/push, PR).
 3. CI com Postgres para os testes de integração dos repositórios.

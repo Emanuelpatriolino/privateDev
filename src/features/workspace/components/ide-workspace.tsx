@@ -19,9 +19,13 @@ const HANDLE_H =
 const HANDLE_W =
   "w-1 bg-transparent transition-colors hover:bg-accent/40";
 
-export function IdeWorkspace() {
+export function IdeWorkspace({ workspaceId }: { workspaceId: string }) {
   useIdeShortcuts();
 
+  const initWorkspace = useWorkspaceStore((state) => state.initWorkspace);
+  const hasRealWorkspace = useWorkspaceStore(
+    (state) => state.workspaceId !== null,
+  );
   const bottomOpen = useWorkspaceStore((state) => state.bottomOpen);
   const rightOpen = useWorkspaceStore((state) => state.rightOpen);
   const receiveExternalChange = useWorkspaceStore(
@@ -29,15 +33,20 @@ export function IdeWorkspace() {
   );
   const [simulated, setSimulated] = useState(false);
 
-  // Demonstração da concorrência por hash: uma IA altera um arquivo aberto.
+  // Liga a IDE ao workspace real da Fase 3 (arquivos via /api/v1).
   useEffect(() => {
-    if (simulated) return;
+    initWorkspace(workspaceId);
+  }, [workspaceId, initWorkspace]);
+
+  // Demonstração mockada da concorrência por hash: só no modo sem API.
+  useEffect(() => {
+    if (simulated || hasRealWorkspace) return;
     const timer = setTimeout(() => {
       receiveExternalChange("src/lib/db.ts", "Claude (Ana)");
       setSimulated(true);
     }, 25_000);
     return () => clearTimeout(timer);
-  }, [simulated, receiveExternalChange]);
+  }, [simulated, receiveExternalChange, hasRealWorkspace]);
 
   return (
     <div className="flex h-svh flex-col overflow-hidden bg-background">
