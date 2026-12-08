@@ -11,6 +11,7 @@ import type {
   WorkspaceRuntime,
 } from "@/server/core/workspaces/ports";
 import type { AuditEventDto } from "@/shared/contracts/audit";
+import type { ExecPort, ExecResultEntity } from "@/server/core/exec/ports";
 
 /**
  * Portas falsas de persistência (projetos e auditoria) — separadas do
@@ -195,5 +196,24 @@ export class FakeRuntime implements WorkspaceRuntime {
 
   async dispose(workspaceId: string) {
     this.files.delete(workspaceId);
+  }
+}
+
+/** Execução falsa: grava os comandos e devolve saída determinística. */
+export class FakeExec implements ExecPort {
+  readonly ran: { workspaceId: string; command: string; cwd?: string | undefined }[] = [];
+
+  async run(input: {
+    workspaceId: string;
+    command: string;
+    cwd?: string | undefined;
+  }): Promise<ExecResultEntity> {
+    this.ran.push(input);
+    return {
+      exitCode: 0,
+      stdout: `ok: ${input.command}`,
+      stderr: "",
+      durationMs: 12,
+    };
   }
 }

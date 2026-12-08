@@ -11,7 +11,7 @@ import type {
 } from "@/server/core/organizations/ports";
 import type { Role } from "@/shared/types/core";
 
-import { FakeAudit, FakeProjects, FakeRuntime, FakeWorkspaces } from "./fakes-storage";
+import { FakeAudit, FakeExec, FakeProjects, FakeRuntime, FakeWorkspaces } from "./fakes-storage";
 
 /**
  * Portas falsas em memória para os testes do núcleo (seção 13.4).
@@ -191,6 +191,7 @@ export interface FakeInfra {
   projects: FakeProjects;
   workspaces: FakeWorkspaces;
   runtime: FakeRuntime;
+  exec: FakeExec;
   audit: FakeAudit;
 }
 
@@ -203,6 +204,7 @@ export function fakeInfra(): FakeInfra & { tokens: TokenPort } {
     projects: new FakeProjects(),
     workspaces: new FakeWorkspaces(),
     runtime: new FakeRuntime(),
+    exec: new FakeExec(),
     audit: new FakeAudit(),
     tokens: fakeTokens,
   };
@@ -223,6 +225,7 @@ export function fakeContext(
   memberships: FakeMemberships;
   runtime: FakeRuntime;
   workspaces: FakeWorkspaces;
+  exec: FakeExec;
 } {
   const bundle = infra ?? fakeInfra();
   const actor =
@@ -242,6 +245,7 @@ export function fakeContext(
     projects: bundle.projects,
     workspaces: bundle.workspaces,
     runtime: bundle.runtime,
+    exec: bundle.exec,
     audit: bundle.audit,
     tokens: bundle.tokens,
     now: () => overrides?.now ?? new Date("2026-12-05T12:00:00Z"),
