@@ -4,17 +4,19 @@ import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { EmptyState } from "@/components/feedback/empty-state";
+import { ListSkeleton } from "@/components/feedback/list-skeleton";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TD, TH, TR } from "@/components/ui/table";
 import { ActivityFeed } from "@/features/activity/components/activity-feed";
-import { useActivity } from "@/features/activity/api/use-activity";
+import { useProjectAudit } from "@/features/activity/api/use-activity";
 import { useMembers } from "@/features/team/api/use-team";
 import { formatDate } from "@/shared/utils/format";
 import { actorLabel } from "@/mocks/actors";
 
 export function ActivityView({ projectId }: { projectId: string }) {
-  const { data: events } = useActivity(projectId);
+  const { data: events, isLoading, isError } = useProjectAudit(projectId);
   const { data: members } = useMembers();
   const [term, setTerm] = useState("");
 
@@ -47,7 +49,17 @@ export function ActivityView({ projectId }: { projectId: string }) {
         />
       </div>
 
-      <ActivityFeed events={filtered} />
+      {isLoading ? <ListSkeleton rows={4} /> : null}
+
+      {isError ? (
+        <EmptyState
+          icon={Search}
+          title="Não foi possível carregar"
+          description="Erro ao buscar a auditoria do projeto. Verifique a sessão e tente novamente."
+        />
+      ) : null}
+
+      {!isLoading && !isError ? <ActivityFeed events={filtered} /> : null}
 
       <Card>
         <CardHeader>

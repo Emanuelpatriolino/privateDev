@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/api-client";
 import type {
   InvitationCreatedDto,
+  InvitationDto,
   MembershipDto,
 } from "@/shared/contracts/organization";
 import type { Member, Role } from "@/shared/types/core";
@@ -50,6 +51,32 @@ export function useInviteMember(orgId: string | undefined) {
     },
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["members", orgId] });
+      void client.invalidateQueries({ queryKey: ["invitations", orgId] });
+    },
+  });
+}
+
+/** Convites pendentes da organização (painel da equipe, Fase 2). */
+export function usePendingInvitations(orgId: string | undefined) {
+  return useQuery({
+    queryKey: ["invitations", orgId],
+    queryFn: async (): Promise<InvitationDto[]> =>
+      api.get<InvitationDto[]>(
+        `/api/v1/organizations/${orgId as string}/invitations`,
+      ),
+    enabled: Boolean(orgId),
+  });
+}
+
+export function useRevokeInvitation(orgId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (invitationId: string) =>
+      api.delete<{ revoked: boolean }>(
+        `/api/v1/organizations/${orgId}/invitations/${invitationId}`,
+      ),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["invitations", orgId] });
     },
   });
 }
@@ -67,7 +94,6 @@ export function useUpdateMemberRole(orgId: string) {
     },
   });
 }
-
 export function useRemoveMember(orgId: string) {
   const client = useQueryClient();
   return useMutation({

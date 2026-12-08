@@ -1,4 +1,4 @@
-import { Bot, GitBranch, GitCommitHorizontal, GitPullRequestArrow, KeyRound, MessageSquarePlus, FilePlus2, FileMinus2, Save, SquareTerminal, ShieldCheck, ShieldX, UserPlus, ListChecks } from "lucide-react";
+import { Bot, Building2, FolderPlus, GitBranch, GitCommitHorizontal, GitPullRequestArrow, KeyRound, MailX, MessageSquarePlus, FilePlus2, FileMinus2, Save, SquareTerminal, ShieldCheck, ShieldX, UserCog, UserMinus, UserPlus, ListChecks } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { ActorChip } from "@/components/common/actor-chip";
@@ -22,6 +22,11 @@ export const AUDIT_ACTION_META: Record<string, { label: string; icon: LucideIcon
   "approval.granted": { label: "aprovou operação", icon: ShieldCheck },
   "approval.denied": { label: "negou operação", icon: ShieldX },
   "member.invited": { label: "convidou", icon: UserPlus },
+  "member.role_changed": { label: "trocou o papel de", icon: UserCog },
+  "member.removed": { label: "removeu", icon: UserMinus },
+  "organization.created": { label: "fundou a organização", icon: Building2 },
+  "project.created": { label: "criou o projeto", icon: FolderPlus },
+  "invitation.revoked": { label: "revogou o convite de", icon: MailX },
   "memory.added": { label: "registrou na memória", icon: MessageSquarePlus },
   "workspace.created": { label: "criou workspace", icon: GitBranch },
 };

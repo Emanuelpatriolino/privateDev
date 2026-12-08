@@ -81,6 +81,11 @@ export type AuditAction =
   | "approval.granted"
   | "approval.denied"
   | "member.invited"
+  | "member.role_changed"
+  | "member.removed"
+  | "organization.created"
+  | "project.created"
+  | "invitation.revoked"
   | "memory.added"
   | "workspace.created";
 

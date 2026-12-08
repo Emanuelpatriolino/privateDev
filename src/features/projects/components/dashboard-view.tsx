@@ -1,47 +1,57 @@
 "use client";
 
+import { ListChecks, ShieldAlert } from "lucide-react";
+
 import { PageHeader } from "@/components/layout/page-header";
+import { EmptyState } from "@/components/feedback/empty-state";
+import { ListSkeleton } from "@/components/feedback/list-skeleton";
 import { Card, CardContent, CardTitle, CardDescription } from "@/components/ui/card";
 import { ActivityFeed } from "@/features/activity/components/activity-feed";
-import { useRecentActivity } from "@/features/activity/api/use-activity";
+import { useOrgAudit } from "@/features/activity/api/use-activity";
 import {
   DashboardStats,
   ProjectsSection,
 } from "@/features/projects/components/dashboard-sections";
-import { useProjects } from "@/features/projects/api/use-projects";
-import { TASKS } from "@/mocks/tasks";
-import { TaskListItem } from "@/features/tasks/components/task-list-item";
+import { useMyOrganizations, useProjects } from "@/features/projects/api/use-projects";
 
-function DemoColumns() {
-  const { data: activity } = useRecentActivity(6);
-  const inProgressTasks = TASKS.filter(
-    (task) => task.status === "in_progress" || task.status === "review",
-  );
+/**
+ * Colunas do dashboard (Fase 2): atividade lida da auditoria real da
+ * organização. O quadro de tarefas chega na Fase 7 (colaboração) —
+ * até lá, estado vazio honesto no lugar de dados de demonstração.
+ */
+function DashboardColumns({ orgId }: { orgId?: string | undefined }) {
+  const { data: activity, isLoading, isError } = useOrgAudit(orgId, 6);
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">Tarefas em andamento</h2>
-          <span className="text-xs text-muted-foreground">
-            dados de demonstração — API de tarefas chega na Fase 7
-          </span>
+          <span className="text-xs text-muted-foreground">Fase 7</span>
         </div>
-        <div className="space-y-2">
-          {inProgressTasks.map((task) => (
-            <TaskListItem key={task.id} task={task} />
-          ))}
-        </div>
+        <EmptyState
+          icon={ListChecks}
+          title="Tarefas chegam na Fase 7"
+          description="O quadro com atribuição a humanos e IAs entra com a colaboração (seção 7 do plano). Projetos e equipe já são reais."
+        />
       </section>
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">Atividade recente</h2>
           <span className="text-xs text-muted-foreground">
-            dados de demonstração até a Fase 7
+            auditoria real da organização
           </span>
         </div>
-        <ActivityFeed events={activity ?? []} />
+        {isLoading ? <ListSkeleton rows={3} /> : null}
+        {isError ? (
+          <EmptyState
+            icon={ShieldAlert}
+            title="Não foi possível carregar"
+            description="Erro ao buscar a auditoria da organização. Verifique a sessão e tente novamente."
+          />
+        ) : null}
+        {!isLoading && !isError ? <ActivityFeed events={activity ?? []} /> : null}
       </section>
     </div>
   );
@@ -64,6 +74,8 @@ function PrincipleCard() {
 
 export function DashboardView() {
   const { data: projects, isLoading } = useProjects();
+  const { data: organizations } = useMyOrganizations();
+  const orgId = organizations?.[0]?.id;
 
   return (
     <div className="space-y-8">
@@ -73,7 +85,7 @@ export function DashboardView() {
       />
       <DashboardStats projects={projects} isLoading={isLoading} />
       <ProjectsSection />
-      <DemoColumns />
+      <DashboardColumns orgId={orgId} />
       <PrincipleCard />
     </div>
   );

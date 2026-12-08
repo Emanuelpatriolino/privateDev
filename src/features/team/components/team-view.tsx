@@ -1,26 +1,16 @@
 "use client";
 
-import { Check, Minus, UserPlus, X } from "lucide-react";
+import { Minus, Users2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { ActorChip } from "@/components/common/actor-chip";
 import { PageHeader } from "@/components/layout/page-header";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/feedback/empty-state";
+import { ListSkeleton } from "@/components/feedback/list-skeleton";
+import { ConfirmDialog } from "@/components/feedback/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -29,172 +19,149 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Table, TD, TH, TR } from "@/components/ui/table";
-import { useMembers } from "@/features/team/api/use-team";
+import { InviteDialog } from "@/features/team/components/invite-dialog";
+import { PermissionsMatrix } from "@/features/team/components/permissions-matrix";
+import { PendingInvitations } from "@/features/team/components/invitations-table";
+import { useMembers, useRemoveMember, useUpdateMemberRole } from "@/features/team/api/use-team";
 import { ROLE_BADGE_VARIANT } from "@/shared/constants";
-import { PERMISSION_MATRIX, ROLE_LABELS, type PermissionKey } from "@/shared/permissions/matrix";
-import type { Role } from "@/shared/types/core";
+import { ROLE_LABELS } from "@/shared/permissions/matrix";
+import type { Member, Role } from "@/shared/types/core";
 import { formatDate } from "@/shared/utils/format";
-
-const PERMISSION_LABELS: Record<PermissionKey, string> = {
-  "project.read": "Ler projeto, arquivos e atividade",
-  "workspace.create": "Criar workspace e editar arquivos",
-  "git.commit": "Terminal, commit e branches",
-  "git.push": "Push de branch não protegida",
-  "link.create": "Criar link de acesso ao próprio workspace",
-  "review.approve": "Comentar e aprovar revisões",
-  "git.merge": "Merge e branches protegidas",
-  "team.manage": "Gerir membros, papéis e integrações",
-  "settings.manage": "Remotos, credenciais e políticas",
-  "project.delete": "Excluir ou transferir projeto",
-  "files.write": "Escrever arquivos",
-  "terminal.use": "Usar terminal",
-};
 
 const ROLES: Role[] = ["owner", "admin", "developer", "reviewer", "viewer"];
 
-function InviteDialog() {
-  const [role, setRole] = useState<Role>("developer");
+function MemberRow({ member, orgId }: { member: Member; orgId: string }) {
+  const updateRole = useUpdateMemberRole(orgId);
+  const removeMember = useRemoveMember(orgId);
+  const [confirming, setConfirming] = useState(false);
+
+  const handleRole = async (role: Role) => {
+    try {
+      await updateRole.mutateAsync({ membershipId: member.id, role });
+      toast.success(`${member.actor.name} agora é ${ROLE_LABELS[role]}.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Erro ao trocar papel.");
+    }
+  };
+
+  const handleRemove = async () => {
+    try {
+      await removeMember.mutateAsync(member.id);
+      toast.success(`${member.actor.name} saiu da organização.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Erro ao remover.");
+    } finally {
+      setConfirming(false);
+    }
+  };
 
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button size="sm">
-          <UserPlus className="h-3.5 w-3.5" aria-hidden />
-          Convidar
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Convidar colaborador</DialogTitle>
-          <DialogDescription>
-            O convite gera um link com hash e expiração. A pessoa define a
-            senha na aceitação.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="invite-email">E-mail</Label>
-            <Input
-              id="invite-email"
-              type="email"
-              placeholder="pessoa@exemplo.com"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Papel</Label>
-            <Select value={role} onValueChange={(value) => setRole(value as Role)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {ROLES.map((item) => (
-                  <SelectItem key={item} value={item}>
-                    {ROLE_LABELS[item]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </DialogBody>
-        <DialogFooter>
-          <Button
-            size="sm"
-            onClick={() =>
-              toast.success(`Convite criado para ${ROLE_LABELS[role]} (simulação)`)
-            }
+    <TR key={member.id}>
+      <TD>
+        <ActorChip actor={member.actor} size="sm" />
+      </TD>
+      <TD className="text-xs text-muted-foreground">{member.email}</TD>
+      <TD>
+        {member.role === "owner" ? (
+          <Badge variant={ROLE_BADGE_VARIANT[member.role]}>{ROLE_LABELS[member.role]}</Badge>
+        ) : (
+          <Select
+            value={member.role}
+            onValueChange={(value) => void handleRole(value as Role)}
           >
-            Enviar convite
+            <SelectTrigger className="h-8 w-36 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ROLES.map((role) => (
+                <SelectItem key={role} value={role}>
+                  {ROLE_LABELS[role]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </TD>
+      <TD className="text-xs text-muted-foreground">{formatDate(member.joinedAt)}</TD>
+      <TD>
+        {member.role === "owner" ? (
+          <span className="text-[10px] text-muted-foreground">fundador</span>
+        ) : (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-danger"
+            onClick={() => setConfirming(true)}
+          >
+            Remover
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        )}
+      </TD>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={`Remover ${member.actor.name}?`}
+        description="O acesso à organização e aos projetos termina imediatamente. A ação fica registrada na auditoria."
+        confirmLabel="Remover"
+        variant="danger"
+        onConfirm={handleRemove}
+      />
+    </TR>
   );
 }
 
-export function TeamView() {
-  const { data: members } = useMembers();
+/** Equipe real da organização (Fase 2): membros, papéis e convites na API. */
+export function TeamView({ orgId }: { orgId: string }) {
+  const { data: members, isLoading, isError } = useMembers(orgId);
 
   return (
     <div className="space-y-8">
       <PageHeader
         title="Equipe"
         description="Cada participante tem identidade, papel e permissões próprias. IAs agem por delegação, nunca com privilégios acima da pessoa que as autorizou."
-        actions={<InviteDialog />}
+        actions={<InviteDialog orgId={orgId} />}
       />
 
-      <Table>
-        <thead>
-          <tr>
-            <TH>Membro</TH>
-            <TH>E-mail</TH>
-            <TH>Papel</TH>
-            <TH>Desde</TH>
-          </tr>
-        </thead>
-        <tbody>
-          {(members ?? []).map((member) => (
-            <TR key={member.id}>
-              <TD>
-                <ActorChip actor={member.actor} size="sm" />
-              </TD>
-              <TD className="text-xs text-muted-foreground">{member.email}</TD>
-              <TD>
-                <Badge variant={ROLE_BADGE_VARIANT[member.role]}>
-                  {ROLE_LABELS[member.role]}
-                </Badge>
-              </TD>
-              <TD className="text-xs text-muted-foreground">
-                {formatDate(member.joinedAt)}
-              </TD>
-            </TR>
-          ))}
-        </tbody>
-      </Table>
+      {isLoading ? <ListSkeleton rows={4} /> : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Matriz de permissões</CardTitle>
-          <CardDescription>
-            A permissão efetiva de um agente = papel de quem delegou ∩ escopos
-            da concessão ∩ política do workspace.
-          </CardDescription>
-        </CardHeader>
-        <div className="px-4 pb-4">
-          <Table>
-            <thead>
-              <tr>
-                <TH>Permissão</TH>
-                {ROLES.map((role) => (
-                  <TH key={role} className="text-center">
-                    {ROLE_LABELS[role]}
-                  </TH>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {(Object.keys(PERMISSION_LABELS) as PermissionKey[]).map(
-                (permission) => (
-                  <TR key={permission}>
-                    <TD className="text-xs">{PERMISSION_LABELS[permission]}</TD>
-                    {ROLES.map((role) => {
-                      const has = PERMISSION_MATRIX[role].includes(permission);
-                      return (
-                        <TD key={role} className="text-center">
-                          {has ? (
-                            <Check className="mx-auto h-4 w-4 text-success" aria-hidden />
-                          ) : (
-                            <X className="mx-auto h-4 w-4 text-muted-foreground/50" aria-hidden />
-                          )}
-                        </TD>
-                      );
-                    })}
-                  </TR>
-                ),
-              )}
-            </tbody>
-          </Table>
-        </div>
-      </Card>
+      {isError ? (
+        <EmptyState
+          icon={Users2}
+          title="Não foi possível carregar"
+          description="Erro ao buscar os membros da organização. Verifique a sessão e tente novamente."
+        />
+      ) : null}
+
+      {!isLoading && !isError && (members ?? []).length === 0 ? (
+        <EmptyState
+          icon={Users2}
+          title="Nenhum membro ainda"
+          description="Convide a primeira pessoa — o link de aceitação expira em 7 dias."
+        />
+      ) : null}
+
+      {!isLoading && members && members.length > 0 ? (
+        <Table>
+          <thead>
+            <tr>
+              <TH>Membro</TH>
+              <TH>E-mail</TH>
+              <TH>Papel</TH>
+              <TH>Desde</TH>
+              <TH aria-label="Ações" />
+            </tr>
+          </thead>
+          <tbody>
+            {members.map((member) => (
+              <MemberRow key={member.id} member={member} orgId={orgId} />
+            ))}
+          </tbody>
+        </Table>
+      ) : null}
+
+      <PendingInvitations orgId={orgId} />
+
+      <PermissionsMatrix />
 
       <p className="flex items-center gap-2 text-xs text-muted-foreground">
         <Minus className="h-3 w-3" aria-hidden />

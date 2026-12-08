@@ -5,7 +5,7 @@ import { Bot, ShieldAlert, GitPullRequestArrow, ListChecks } from "lucide-react"
 import { StatCard } from "@/components/common/stat-card";
 import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
 import { ActivityFeed } from "@/features/activity/components/activity-feed";
-import { useActivity } from "@/features/activity/api/use-activity";
+import { useProjectAudit } from "@/features/activity/api/use-activity";
 import { useApprovals } from "@/features/approvals/api/use-approvals";
 import { ApprovalList } from "@/features/approvals/components/approvals-view";
 import { useTasks } from "@/features/tasks/api/use-tasks";
@@ -16,7 +16,7 @@ export function ProjectOverviewView({ projectId }: { projectId: string }) {
   const { data: project } = useProject(projectId);
   const { data: tasks } = useTasks(projectId);
   const { data: approvals } = useApprovals(projectId);
-  const { data: activity } = useActivity(projectId);
+  const { data: activity } = useProjectAudit(projectId);
 
   const inProgress = (tasks ?? []).filter(
     (task) => task.status === "in_progress" || task.status === "review",
