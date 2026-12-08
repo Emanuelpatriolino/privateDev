@@ -12,6 +12,7 @@ import {
   listFiles,
   listWorkspaces,
   readFile,
+  runCommand,
   saveFile,
 } from "@/server/core";
 import { NotFoundError } from "@/server/core/errors";
@@ -125,6 +126,21 @@ export function workspaceFileRoutes(infra: Infrastructure): Hono {
       const ctx = buildContext(infra, { ...globalActor(user), role });
       const body = await mergeBody(c, { workspaceId });
       return saveFile(ctx, body);
+    });
+    if (!guard.ok) return jsonError(guard.status, guard.body);
+    if (guard.data instanceof Response) return guard.data;
+    return c.json(guard.data, 200);
+  });
+
+  routes.post("/v1/workspaces/:workspaceId/exec", async (c) => {
+    const workspaceId = c.req.param("workspaceId");
+    const guard = await withErrorHandling(async () => {
+      const user = await requireSessionUser(c);
+      if (user instanceof Response) return user;
+      const role = await requireWorkspaceRole(infra, workspaceId, user.id);
+      const ctx = buildContext(infra, { ...globalActor(user), role });
+      const body = await mergeBody(c, { workspaceId });
+      return runCommand(ctx, body);
     });
     if (!guard.ok) return jsonError(guard.status, guard.body);
     if (guard.data instanceof Response) return guard.data;

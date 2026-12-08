@@ -103,6 +103,7 @@ export function buildContext(
     projects: infra.projects,
     workspaces: infra.workspaces,
     runtime: infra.runtime,
+    exec: infra.exec,
     audit: infra.audit,
     tokens: infra.tokens,
     now: () => new Date(),

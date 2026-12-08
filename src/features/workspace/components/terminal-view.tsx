@@ -5,10 +5,51 @@ import "@xterm/xterm/css/xterm.css";
 import { useEffect, useRef } from "react";
 
 import { runCommand } from "@/features/terminal/api/fake-terminal";
+import { runWorkspaceCommand } from "@/features/terminal/api/exec";
+import { useWorkspaceStore } from "@/features/workspace/store/workspace-store";
+import type { ExecResultDto } from "@/shared/contracts/exec";
 
-const PROMPT = "emanuel@youlinkup:~/youlinkup$ ";
+const PROMPT = "workspace$ ";
 
-/** xterm apenas exibe; a execução real será docker exec na Fase 4. */
+type ExecOutcome =
+  | { lines: string[]; exitCode: number; clear: boolean }
+  | { pending: string };
+
+/** Real via API quando há workspace; seeds mockados no modo demonstração. */
+async function runLine(
+  workspaceId: string | null,
+  command: string,
+): Promise<ExecOutcome> {
+  if (workspaceId) {
+    try {
+      const payload = await runWorkspaceCommand(workspaceId, command);
+      if ("stdout" in payload) {
+        const result = payload as ExecResultDto;
+        return {
+          clear: false,
+          lines: [...result.stdout.split("\n"), ...result.stderr.split("\n")]
+            .map((line) => line.replace(/\r$/, ""))
+            .filter((line) => line.length > 0),
+          exitCode: result.exitCode,
+        };
+      }
+      const message =
+        "error" in payload && typeof payload.error === "string"
+          ? payload.error
+          : "Execução pendente de aprovação.";
+      return { pending: message };
+    } catch (error) {
+      return {
+        pending:
+          error instanceof Error ? error.message : "Falha na execução.",
+      };
+    }
+  }
+  const result = runCommand(command);
+  return { lines: result.lines, exitCode: result.exitCode, clear: false };
+}
+
+/** xterm apenas exibe; a execução real acontece no runtime da Fase 4. */
 export function TerminalView({ sessionId }: { sessionId: string }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -47,7 +88,7 @@ export function TerminalView({ sessionId }: { sessionId: string }) {
         fit.fit();
         term.clear();
         term.writeln(
-          "PrivateDev — workspace ws/emanuel-main (simulação de UI; runtime isolado real na Fase 4)",
+          "PrivateDev — terminal do workspace (execução real via API na Fase 4)",
         );
         term.write(PROMPT);
       });
@@ -58,18 +99,31 @@ export function TerminalView({ sessionId }: { sessionId: string }) {
           const command = buffer.trim();
           buffer = "";
           term.write("\r\n");
-          if (command) {
-            const result = runCommand(command);
-            for (const line of result.lines) {
-              if (line === "__CLEAR__") {
-                term.clear();
-                continue;
-              }
-              term.writeln(line);
-            }
-            if (result.exitCode !== 0) term.writeln(`exit code ${result.exitCode}`);
+          if (!command) {
+            term.write(PROMPT);
+            return;
           }
-          term.write(PROMPT);
+          void (async () => {
+            const outcome = await runLine(
+              useWorkspaceStore.getState().workspaceId,
+              command,
+            );
+            if ("pending" in outcome) {
+              term.writeln(`⏳ ${outcome.pending}`);
+            } else {
+              for (const line of outcome.lines) {
+                if (line === "__CLEAR__") {
+                  term.clear();
+                  continue;
+                }
+                term.writeln(line);
+              }
+              if (outcome.exitCode !== 0) {
+                term.writeln(`exit code ${outcome.exitCode}`);
+              }
+            }
+            term.write(PROMPT);
+          })();
           return;
         }
         if (data === "\u007f") {

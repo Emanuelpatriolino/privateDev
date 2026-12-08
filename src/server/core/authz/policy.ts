@@ -21,7 +21,8 @@ export type OperationKey =
   | "member.remove"
   | "invitation.revoke"
   | "project.create"
-  | "workspace.create";
+  | "workspace.create"
+  | "command.run";
 
 /**
  * Padrões da Fase 1:
@@ -38,6 +39,9 @@ export const OPERATION_POLICY: Record<OperationKey, PolicyRow> = {
   "invitation.revoke": { human: "allow", ai: "deny", fixed: true },
   "project.create": { human: "allow", ai: "ask", fixed: false },
   "workspace.create": { human: "allow", ai: "ask", fixed: false },
+  // Terminal (seção 6.6): humano executa direto; IA pede aprovação até
+  // haver concessão e contêiner com rede restrita (Fase 4/5).
+  "command.run": { human: "allow", ai: "ask", fixed: false },
 };
 
 export interface OperationActor {

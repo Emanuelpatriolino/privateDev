@@ -13,6 +13,7 @@ import {
 } from "@/server/infra/db/repositories/organization-repository";
 import { createWorkspaceRepository } from "@/server/infra/db/repositories/workspace-repository";
 import { createLocalRuntime } from "@/server/infra/runtime/local-runtime";
+import { createLocalExec } from "@/server/infra/exec/local-exec";
 import type { TokenPort } from "@/server/core/context";
 
 /**
@@ -28,6 +29,7 @@ export function createInfrastructure() {
     projects: createProjectRepository(db),
     workspaces: createWorkspaceRepository(db),
     runtime: createLocalRuntime(getWorkspacesRoot()),
+    exec: createLocalExec(getWorkspacesRoot()),
     audit: createAuditRepository(db),
     tokens: createTokenPort(),
   };

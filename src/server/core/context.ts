@@ -4,6 +4,7 @@ import { authorize } from "@/server/core/authz/grants";
 import type { AccessGrant } from "@/server/core/authz/grants";
 import { decideOperation, type OperationKey } from "@/server/core/authz/policy";
 import type { AuditRepository } from "@/server/core/audit/ports";
+import type { ExecPort } from "@/server/core/exec/ports";
 import type {
   InvitationRepository,
   MembershipRepository,
@@ -47,6 +48,8 @@ export interface UseCaseContext {
   /** Workspaces e runtime de arquivos (Fase 3, ADR-0006). */
   workspaces: WorkspaceRepository;
   runtime: WorkspaceRuntime;
+  /** Execução de comandos no runtime (Fase 4, seção 6.6). */
+  exec: ExecPort;
   audit: AuditRepository;
   /** Geração e hash de tokens (infra usa node:crypto; testes, fakes). */
   tokens: TokenPort;
